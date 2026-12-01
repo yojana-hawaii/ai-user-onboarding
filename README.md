@@ -56,111 +56,55 @@ November 14 profile validation: the full local functional gate, separate disposa
 
 ## Prerequisites
 
-Docker Desktop running Linux containers, Git and **PowerShell 7**. No workstation .NET SDK, Node.js or npm installation is required. Production remains Windows Server 2022 / SQL Server 2022; Windows-specific integrations need separate validation.
-
-The backend verification gate restores the pinned local `dotnet-ef` tool, discovers migrations offline, checks for pending model changes and generates an idempotent SQL script in the container artifact volume. The dotnet-ef 11.0.0 CLI was verified with the existing EF Core 10.0.14 libraries and .NET 10 SDK, including apply/rollback/reapply in a disposable database. See [the tooling verification scope](docs/development-security.md#ef-cli-verification--november-16-2026).
+Install Git, **PowerShell 7.3 or newer**, the **.NET 10 SDK** (`global.json`), and **Node.js 26.x with npm 11.x**. Use SQL Server 2022 for persistence and the native security checks. Windows Server 2022 and IIS remain the deployment baseline.
 
 ## First setup and daily startup
 
+On a new Windows workstation, generate and trust a development certificate and install frontend dependencies from the lockfile:
+
 ```powershell
 ./scripts/setup-dev-https.ps1 -Trust
-./scripts/start-dev.ps1
-docker compose logs -f api web
+npm.cmd --prefix src/dahub-web ci
 ```
 
-Certificate setup is idempotent for this user's managed DaHub development certificate. It refuses to replace unrelated/ACME certificates. Startup checks trust and requires at least 14 days before expiry, then builds the pinned tool images and starts the servers.
-
-- Frontend: https://localhost:4200
-- API liveness: https://localhost:5081/api/health/live
-- Proxied liveness: https://localhost:4200/api/health/live
-
-Both listeners are HTTPS-only and published on loopback. The proxy verifies the API certificate and hostname. Liveness confirms only that the API process responds; it does not establish database, directory or Okta readiness.
+From the repository root, start each service in its own PowerShell 7 terminal:
 
 ```powershell
-docker compose restart api     # Rebuild/restart after backend edits
-./scripts/verify.ps1           # Builds, tests and formatting checks
-./scripts/verify-security.ps1  # Secret, dependency and development-image scans
-./scripts/format.ps1           # Explicitly allow source writes for formatting
-docker compose down           # Stop without deleting caches
+./scripts/start-local.ps1 -Service Api
+./scripts/start-local.ps1 -Service Web
 ```
 
-Angular polls source files for live reload. The frontend lockfile is included with the scaffold; default starts use npm ci and never generate a replacement lockfile.
+Open `https://localhost:4200`. Angular forwards `/api/**` to `https://localhost:5081` and verifies the API certificate and hostname. Check `https://localhost:4200/api/health/live` to verify the proxy. Use Ctrl+C in each terminal to stop the services.
 
-## Local SQL Server
-
-The SQL development image applies APT/Brotli security fixes and removes unused R/Python extensibility helpers containing vulnerable Go code. External scripts are unsupported and must remain disabled. SQL Server requires TLS 1.2 for every connection. See the [SQL validation record](docs/development-security.md#sql-server-validation--november-7-2026) for the original findings and remediation evidence.
-
-With Docker Desktop running Linux containers, run this once from PowerShell 7:
-
-```powershell
-./scripts/setup-dev-sql.ps1
-```
-
-This builds and starts the patched development image based on pinned Microsoft SQL Server 2022 Developer (licensed for development/testing), waits for a successful SQL login, and creates an empty `DaHub` database if needed. Repeating the command preserves the database and password. After setup, `start-dev.ps1` also starts SQL Server.
-
-Connect from a SQL client using server `localhost,1433`, SQL authentication, login `sa`, and the generated `MSSQL_SA_PASSWORD` in `.env.sql`. Use encryption with **Trust server certificate** for this local container's self-signed certificate. From another service on the Compose network, the server address is `sql,1433`. The password file is excluded from Git and restricted to the current Windows user and SYSTEM. Keep it with the database volume: replacing the file does not reset an existing database login's password. The `sa` account is for local administration; run ./scripts/setup-dev-database.ps1 to apply the first-release schema migrations and provision a separate restricted API identity. See [database foundation](docs/database-foundation.md) for setup, readiness, rollback and remaining service work.
-
-```powershell
-./scripts/test-dev-sql-security.ps1 # Check required TLS and SQL/container restrictions
-docker compose ps sql
-docker compose logs --tail 50 sql
-docker compose stop sql
-./scripts/setup-dev-sql.ps1    # Start again and verify the database
-```
-
-SQL Server binds only to `127.0.0.1:1433` and stores its files in the `dahub-dev_sql_data` Docker volume. Container stops/recreation and `docker compose down` preserve data. **`docker compose down -v` deletes the database volume**, along with the other project volumes. SQL Server has a 4 GB container limit and a 2 GB engine memory target; leave memory for the API/frontend and Docker itself.
-
-## Container boundaries
-
-The running API and frontend use non-root users, read-only root filesystems, dropped Linux capabilities and no-new-privileges. Source is mounted read-only from specific project paths. Git metadata, root .env files and unrelated workspace folders are not mounted into these services. Build outputs and caches use writable Docker volumes; /tmp and .NET's per-user runtime-lock directory use temporary filesystems. CPU, memory and PID limits bound development processes.
-
-Only api/web receive the certificate/key as read-only Compose secrets. Check services do not receive them. Compose file-based secrets are local file mounts, not an encrypted secret manager; Windows ACLs protect the host key directory. Do not add production credentials to this development environment.
-
-The formatter uses an explicit Compose override to grant writes to the source directories it formats. Normal startup, builds, tests and security scans retain read-only source access. Dependency manifest/lockfile updates also require an intentional source-write override; review their diff before committing.
+Follow [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer) to provision a connection or move a database. Without SQL configuration, liveness remains available and readiness returns 503. For same-origin Windows hosting, see [the IIS setup](docs/windows-11-iis-verification.md).
 
 ## Certificate maintenance
 
 ```powershell
-./scripts/check-dev-https.ps1   # Trust, key pairing, validity and 14-day renewal window
-./scripts/renew-dev-https.ps1   # Stop running app services, rotate, remove old trust/key, restart
-./scripts/remove-dev-https.ps1  # Stop app and remove its exact managed certificate/key
-./scripts/test-dev-https.ps1    # Windows-only isolated ownership/rollback/removal tests
+./scripts/check-dev-https.ps1   # Check trust, key pairing and the 14-day renewal window
+./scripts/test-dev-https.ps1    # Windows-only isolated ownership and rollback tests
 ```
 
-The certificate lasts 90 days. Its PEM files are ignored by Git in .certs, with access limited to the current Windows user and SYSTEM. Renewal validates exact certificate ownership, stages replacements, preserves the old pair if replacement fails, and removes the previous certificate from CurrentUser Root/My together with its stored private key. A pending cleanup record allows retry after interrupted store cleanup. Unrelated or ACME certificates are not removed or renewed by these local scripts.
+Stop the native API and frontend before running `./scripts/renew-dev-https.ps1` or `./scripts/remove-dev-https.ps1`. These commands only manage the Windows user's own DaHub development certificate. The 90-day certificate and key are stored in the ACL-protected, ignored `.certs` directory. Renewal stages replacements, preserves the old pair on failure, and removes obsolete trust and private keys. Restart the development services after renewal.
 
-The servers accept standard fullchain.pem/privkey.pem output from ACME clients such as Certbot. No public domain is owned, so public issuance and automated ACME renewal are not configured. For a future owned domain, supply its certificates, set DAHUB_TLS_SERVER_NAME in a local .env, configure host filtering/Angular allowed hosts for that hostname, and add a monitored renewal deployment hook that restarts api/web. Use a production frontend host rather than ng serve for deployment.
-
-## Security hardening actions
-
-The following development-environment controls have been applied:
-
-| Area | Hardening actions | Configuration / commands |
-| --- | --- | --- |
-| Container privileges | Run API, frontend and checks as non-root users; use read-only root filesystems, drop all Linux capabilities, prevent privilege escalation, and limit CPU, memory and process counts. | [compose.yaml](compose.yaml), [.docker/](.docker/) |
-| Source and secret isolation | Mount specific application source paths read-only; exclude root .env files and Git metadata from application containers. Give only the running API/frontend their read-only certificate/key mounts. Keep build outputs and caches in writable volumes. | [Container boundaries](#container-boundaries), [.gitignore](.gitignore) |
-| HTTPS and certificates | Bind HTTPS listeners to loopback; verify the API certificate and hostname in the proxy. Protect host key files with Windows ACLs. Check certificate expiry, rotate managed certificates, roll back failed replacements, and remove old trust entries and stored keys. | [Certificate maintenance](#certificate-maintenance), [proxy.conf.cjs](src/dahub-web/proxy.conf.cjs) |
-| Supply chain | Pin checkout by commit and base/scanner images by digest. Apply the Ubuntu Brotli/APT fixes and patch npm's bundled Undici dependency. Configure Dependabot for npm, NuGet, Dockerfiles, Compose and Actions. | [.docker/backend/Dockerfile](.docker/backend/Dockerfile), [.docker/frontend/Dockerfile](.docker/frontend/Dockerfile), [dependabot.yml](.github/dependabot.yml) |
-| Security gates | Scan source and fetched Git history with redacted findings; audit transitive NuGet dependencies and the frontend lockfile; scan actual built backend/frontend/SQL/E2E images. Fail on NuGet advisories, npm HIGH/CRITICAL findings, image HIGH/CRITICAL findings, or scanner errors. No blanket vulnerability exceptions are configured. | [verify-security.ps1](scripts/verify-security.ps1), [compose.security.yaml](compose.security.yaml), [.gitleaks.toml](.gitleaks.toml) |
-| Repository protections | Enable secret scanning, push protection and Dependabot security updates. Use read-only workflow tokens and disable workflow PR approvals. Protect main with required PRs, current build/security checks, resolved conversations and linear history; include admins and disable force pushes/deletion. | [configure-github-security.ps1](scripts/configure-github-security.ps1) |
-
-Run the checks from the workspace root:
+## Native verification and security checks
 
 ```powershell
-./scripts/verify.ps1                   # Build, tests and formatting
-./scripts/verify-security.ps1          # Secrets, dependencies and built-image vulnerabilities
-./scripts/check-dev-https.ps1          # Certificate trust, key pairing and expiry
-./scripts/test-dev-https.ps1           # Windows-only certificate ownership and recovery tests
-./scripts/configure-github-security.ps1 -Owner YOUR_OWNER -Repository YOUR_REPOSITORY # Inspect only
+./scripts/verify.ps1 -InstallBrowsers  # First run: install Chromium, Firefox and WebKit
+./scripts/verify.ps1                   # Builds, migration checks, tests, coverage and formatting
+./scripts/verify-security.ps1          # Redacted Git/source scans and dependency audits (requires Gitleaks 8.30.1)
+./scripts/format.ps1                   # Explicit source formatting
 ```
 
-Repository administrators can explicitly apply the safeguards with `./scripts/configure-github-security.ps1 -Owner YOUR_OWNER -Repository YOUR_REPOSITORY -Apply`. The script preserves existing branch protection rather than overwriting a custom policy. Credentials stay in process memory and are not written to files or output.
+EF tools generate idempotent SQL under the ignored `artifacts/migrations` directory. The ordinary verification run is credential-free. Run [disposable SQL verification](docs/database-foundation.md#native-sql-verification) separately. The security gate fails on secret findings, audited NuGet advisories, npm high or critical findings, or scanner errors. The native npm verification copy retains the pinned Undici and picomatch fixes.
 
-Dependency PR #41 retains .NET 10 LTS on the explicit `10.0-noble` tag and the already-current servicing digest. Its proposed Dependabot configuration targets `develop` for scheduled version updates and excludes automatic SDK major upgrades. These settings take effect after merge/promotion of the configuration; security updates continue to target the default branch. No repository default-branch or protection change is included. See [the LTS and dependency-routing decision](docs/development-security.md#net-10-lts-and-dependency-routing--november-16-2026).
+GitHub Actions runs these native scripts. The security job provisions a disposable, loopback-only SQL Server 2022 instance. Repository administrators can inspect existing branch protection with `./scripts/configure-github-security.ps1 -Owner YOUR_OWNER -Repository YOUR_REPOSITORY`. Earlier verification records below describe the tooling in use on their stated dates.
 
-The first image scan downloads a vulnerability database into a dedicated Docker cache. Temporary image archives require local disk space and are removed after scanning. Scanners receive no Docker socket or credentials. Revisit the temporary Ubuntu/npm package patches when refreshing upstream images; remove them only after the updated images pass security checks.
+### Local SQLEXPRESS and IIS verification — December 1, 2026
 
-Local verification on **November 7, 2026** passed backend/frontend builds, one API integration test, one component test, formatting, secret scans and dependency audits. Both development images reported **zero HIGH/CRITICAL findings** after patching the reported vulnerabilities. HTTPS checks passed with certificate validation enabled. This records that verification date, not a guarantee against future advisories.
+On `.\SQLEXPRESS`, Force Encryption and mixed-mode authentication were verified after restart. The certificate-pinned connection worked on `127.0.0.1:1433`, and `sa` remained disabled. Both native SQL tests passed as a SQL administrator without Docker. The security test confirmed encrypted TCP when the client requested optional encryption. The disposable database test passed its migration, rollback, and restricted-permission checks and removed its test database and login.
+
+The existing DaHub database was untouched. The [IIS readiness endpoint](https://localhost/api/health/ready) returned HTTP 200 Healthy. See the [local verification record](docs/development-security.md#sqlexpress-and-iis-verification--december-1-2026).
 
 ### Okta/session security verification — November 9, 2026
 
@@ -194,7 +138,6 @@ Use main for the reviewed baseline, develop for integration and feature/<task-id
 - tests/DaHub.Tests.Unit: unit-test structure; domain tests begin with implementation.
 - tests/DaHub.Tests.Integration: in-memory API host and liveness test.
 - scripts/: all environment PowerShell entry points.
-- .docker/: pinned development tool images and explicit formatting override.
 
 Phase 1 requires server-side Okta OIDC with MFA, locally owned authorization, immediate revocation checks, secure session cookies and CSRF protection before employee workflows. Authentication now provides secure sessions and next-request account/link/version checks. MFA must be enforced and verified in the configured Okta tenant. Local permission enforcement is implemented in WBS 1.4; workflow audit events beyond login and Directory/M365 service identities remain pending. Migrations are applied only to the local development database. No employee data, production credentials or production provisioning action is part of this scaffold.
 
@@ -202,21 +145,19 @@ Phase 1 requires server-side Okta OIDC with MFA, locally owned authorization, im
 
 Swagger UI is available at https://localhost:5081/swagger and its OpenAPI document at https://localhost:5081/openapi/v1.json when the API runs in Development. Documentation is disabled in Staging and Production. The document describes process liveness and SQL readiness, including readiness failure responses.
 
-Run ./scripts/verify.ps1 for the complete local/CI gate: Release build and .NET analyzers, backend tests with merged coverage, dotnet format, Angular ESLint (including inline-template accessibility rules), production frontend build, Vitest coverage, Prettier and Chromium, Firefox and WebKit browser E2E tests. Docker Desktop is the only runtime prerequisite.
+Run ./scripts/verify.ps1 for Release builds and .NET analyzers, backend tests with merged coverage, dotnet format, Angular ESLint, the production frontend build, Vitest coverage, Prettier and Chromium, Firefox and WebKit browser tests.
 
-Run ./scripts/test-e2e.ps1 to run just browser tests. It builds a pinned Playwright tools image with matching Chromium, Firefox and WebKit binaries and starts a separate, unpublished HTTP API on a dedicated Compose network. Playwright starts Angular inside the runner and checks the home page, the 404 view at the original URL, and a browser fetch through the Angular proxy to the real API. Synthetic-session tests cover navigation across feature routes, the organization seed preview/apply screens and return to the original path and query after a simulated sign-in. Daily development continues to use HTTPS. SQL integration tests remain in ./scripts/test-dev-database.ps1.
+Run ./scripts/test-e2e.ps1 to run just browser tests. Playwright starts Angular on loopback and checks it against a separate loopback API that uses isolated development configuration. Use -InstallBrowsers to install binaries with the lockfile's Playwright version. SQL integration tests run separately.
 
 Coverage fails verification below 80%:
 - Backend: at least 80% line coverage in every DaHub application assembly, using merged unit and integration results. The minimum assembly result controls the gate. EF-generated migrations, SDK-generated sources and compiler-generated automatic properties are excluded; handwritten configuration, database validation and API code remain included. Migration behavior is checked separately against SQL Server.
 - Frontend: statements, branches, functions and lines, each at 80%, including untested src/app TypeScript files. Test files and the main.ts bootstrap entry point are outside this application-code scope.
 
-Reports persist in Docker volumes: backend JSON/Cobertura under /artifacts/coverage in backend_artifacts, frontend HTML/LCOV/JSON under /workspace/src/dahub-web/coverage in check_coverage, and Playwright HTML/traces/screenshots under /reports in e2e_reports. Compose prefixes volume names with dahub-dev_. Repeated backend runs discard old hits before merging, so stale coverage cannot satisfy the gate. Browser reports retain failure traces and screenshots; the runner exits nonzero on failure and the script stops and removes its E2E API container.
+Reports are stored in artifacts/coverage, src/dahub-web/coverage, src/dahub-web/playwright-report, and src/dahub-web/test-results. Backend validation discards old coverage before merging the current run. Browser reports retain failure traces and screenshots.
 
-Tool references: [Angular coverage](https://angular.dev/guide/testing/code-coverage), [Coverlet MSBuild](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/MSBuildIntegration.md), [ASP.NET OpenAPI](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi?view=aspnetcore-10.0), [Playwright containers](https://playwright.dev/docs/docker).
+Tool references: [Angular coverage](https://angular.dev/guide/testing/code-coverage), [Coverlet MSBuild](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/MSBuildIntegration.md), [ASP.NET OpenAPI](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi?view=aspnetcore-10.0), [Playwright browsers](https://playwright.dev/docs/browsers).
 
-Browser coverage uses desktop Chrome, Firefox and Safari device profiles. WebKit provides Safari engine coverage; native Safari on macOS remains a release validation step. Linux Playwright execution does not establish native Safari compatibility. Keep the Playwright npm package and Docker image versions aligned when upgrading. See [Playwright browser support](https://playwright.dev/docs/browsers).
-
-Dependency PR #45 pairs `@playwright/test` 1.65.1 with the digest-pinned `v1.65.1-resolute` browser image. The Node 24 browser runtime, temporary npm/APT fixes and container restrictions remain unchanged. See [the browser update verification](docs/development-security.md#playwright-packageimage-alignment--november-16-2026).
+Browser coverage uses desktop Chromium, Firefox and WebKit. Native Safari on macOS remains a separate release check.
 
 For application behavior, follow TDD: write a test that fails for the intended behavior, implement the smallest change that passes, refactor while tests remain green, run the relevant checks, and commit. Backend tests use xUnit; component tests use Angular TestBed/Vitest; browser workflows use Playwright. See CONTRIBUTING.md for security and synthetic-data conventions.
 

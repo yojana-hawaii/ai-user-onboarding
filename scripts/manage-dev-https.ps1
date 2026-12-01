@@ -104,7 +104,9 @@ try {
     $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
     $directoryAcl = [System.Security.AccessControl.DirectorySecurity]::new($certificateDirectory, [System.Security.AccessControl.AccessControlSections]::Access)
     $directoryAcl.SetAccessRuleProtection($true, $false)
-    foreach ($existingRule in @($directoryAcl.Access)) { $directoryAcl.RemoveAccessRuleSpecific($existingRule) }
+    foreach ($existingRule in $directoryAcl.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier])) {
+        $directoryAcl.RemoveAccessRuleSpecific($existingRule)
+    }
     foreach ($principal in @($identity, 'SYSTEM')) {
         $directoryAcl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($principal, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow'))
     }

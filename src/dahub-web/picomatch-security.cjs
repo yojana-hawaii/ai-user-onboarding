@@ -7,7 +7,7 @@ for (const [name, modulePath] of [
   ['application', 'picomatch'],
   [
     'npm toolchain',
-    '/usr/local/lib/node_modules/npm/node_modules/tinyglobby/node_modules/picomatch',
+    join(dirname(process.env.npm_execpath), '..', 'node_modules/tinyglobby/node_modules/picomatch'),
   ],
 ]) {
   describe(name, () => {

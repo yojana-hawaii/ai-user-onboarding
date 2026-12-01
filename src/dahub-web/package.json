@@ -26,7 +26,7 @@
     "tslib": "^2.8.1"
   },
   "overrides": {
-    "minimatch@>=10.0.0 <11.0.1": "11.0.1",
+    "minimatch@>=10.0.0 <11.0.8": "11.0.8",
     "picomatch@>=4.0.0 <=4.0.7": "npm:@ryotsu/picomatch@4.0.7-a"
   },
   "devDependencies": {

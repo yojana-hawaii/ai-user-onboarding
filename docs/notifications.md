@@ -23,7 +23,7 @@ consent/opt-out rules, approved recipients and receipt reconciliation await a pr
 decision. SMS content must exclude sensitive employee details and PHI.
 
 Live configuration is opt-in on the **worker**, using `Notifications:<channel>:Mode=Live`.
-Do not enable it in the default Compose file. Supply only the secrets/network access
+Enable it only in the explicitly configured worker. Supply only the secrets and network access
 that this worker needs through a separately reviewed deployment overlay. Existing
 worker mounts contain only database credentials; this implementation adds no live
 secret mounts or tenant configuration.

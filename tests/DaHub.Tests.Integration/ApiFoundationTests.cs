@@ -127,7 +127,9 @@ public sealed class ApiFoundationTests
                 Assert.Equal("/test/error", ((ScalarValue)entry.Properties["RequestPath"]).Value);
                 Assert.Null(entry.Exception);
             }
-            var output = File.ReadAllText(Assert.Single(Directory.GetFiles(directory, "*.jsonl")));
+            var path = Assert.Single(Directory.GetFiles(directory, "*.jsonl"));
+            using var reader = new StreamReader(File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            var output = await reader.ReadToEndAsync();
             Assert.Contains("CorrelationId", output);
             Assert.DoesNotContain("synthetic-sensitive", output);
             Assert.DoesNotContain("sensitive synthetic detail", output);

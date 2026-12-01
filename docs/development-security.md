@@ -1,5 +1,26 @@
 # Development security changes
 
+Current verification uses the [native workflow](../README.md#native-verification-and-security-checks). Dated records below describe historical evidence.
+
+## Native Windows and CI tooling — November 30, 2026
+
+DaHub development and verification now use native .NET, Node.js, Playwright, Gitleaks and SQL Server. The image-specific scans and manifests were retired with the development images. CI retains redacted worktree and Git-history scans, transitive NuGet and npm audits, coverage thresholds, and native SQL verification. Offline EF checks list migrations, verify the model and generate idempotent SQL under `artifacts/migrations`.
+
+Local IIS served the Angular shell and SQL-backed readiness with HTTP 200 over trusted localhost HTTPS. The full native functional gate passed with 28 unit tests, 179 credential-free integration tests, 29 frontend tests, and 15 Playwright tests across Chromium, Firefox and WebKit. Both coverage gates, formatting, and offline EF checks passed. The native security gate passed, including Gitleaks across the working source and 99 local Git commits, no NuGet advisories, zero npm advisories, and ten installed-copy picomatch regression checks. The lockfile moved `cross-spawn` from 7.0.6 to 7.1.2 after the npm gate flagged a critical Windows advisory. [Advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+
+The workflow passed local actionlint validation. Hosted execution remains pending. The December 1 entry records the follow-up local SQL verification.
+
+Draft PR preparation against the current `develop` base updated the scoped `minimatch` override and the verification npm copy to 11.0.8. The native audit found that the previous 11.0.1 pin was affected by newly published advisories. The application lockfile audit returned zero vulnerabilities after the update. [CVE-2026-140008](https://github.com/advisories/GHSA-cf2h-pxjq-68xw) · [CVE-2026-140006](https://github.com/advisories/GHSA-c859-jr93-m5j4)
+
+## SQLEXPRESS and IIS verification — December 1, 2026
+
+The local Windows SQL Server 2022 Express instance (`.\SQLEXPRESS`) restarted with Force Encryption and mixed-mode authentication enabled. A SQL administrator verified the active authentication mode and connected to `master` using the existing certificate pin on `127.0.0.1:1433`. The built-in `sa` login remained disabled.
+
+- [Native SQL security test](../scripts/test-dev-sql-security.ps1) passed. SQL Server reported encrypted TCP even when the client requested optional encryption, and the restricted-feature and database security checks passed.
+- [Native disposable database test](../scripts/test-dev-database.ps1) passed. It verified migrations, rollback, and restricted runtime permissions in a uniquely named test database. The post-test inventory confirmed that the test database and SQL login were removed.
+
+Both tests ran natively as a SQL administrator without Docker on local checkout `8f04ba5` plus the native changes. All test writes were confined to the disposable database. The existing DaHub database was untouched, and the [IIS readiness endpoint](https://localhost/api/health/ready) returned HTTP 200 Healthy after the restart and tests.
+
 ## UI regression coverage from PR #25 — November 20, 2026
 
 The user authorized adapting only PR #25's useful regressions to current develop `6c9221442ef44052eeb009dac79165feca11687d`, running required checks and opening a new draft PR. PR #25 itself remains closed/unmerged; its historical UI, branding, dependencies and lockfile are not restored. Current TestBed/RouterTestingHarness tests cover four stale-response combinations (older success/error after newer revoked or signed-out state), permission revocation while navigating through both eager and lazy guards, and query-only session rechecks with exact return-URL preservation. Playwright adds a six-role desktop/mobile matrix, stacked mobile layout and overflow assertions, revocation/loading cleanup and same-document query-navigation expiry in all three engines.

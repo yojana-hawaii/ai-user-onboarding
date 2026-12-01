@@ -14,7 +14,7 @@ Serilog writes JSON to console and daily/size-rolled `api-*.jsonl` files. Each r
 
 Only events explicitly marked `DaHubSafeEvent` are emitted. Framework, SQL and OIDC diagnostic events are excluded because they can contain SQL, credentials, callback queries or raw provider errors. The exception handler suppresses its raw exception diagnostics. Request bodies, query strings, authorization headers, cookies, tokens and exception text are not recorded. New operational events must deliberately supply safe fields; do not mark raw framework events safe. Operational request logs are separate from the append-only business audit log.
 
-`Logging__Directory` selects a service-writable directory. Startup checks write access and fails if unavailable. Local Compose uses `/logs`, a 160 MiB private tmpfs, with 10 MiB rolls and at most 14 files; it is lost when the container is replaced. Other development/test hosts default to the temporary `dahub-logs` directory. These limits are operational defaults, not the business audit retention policy. Production must override the path to restricted, persistent storage and monitor disk space, sink failures and centralized collection; the file sink cannot guarantee durable audit delivery.
+`Logging__Directory` selects a service-writable directory. Startup checks write access and fails if unavailable. Development and test hosts default to the temporary `dahub-logs` directory with 10 MiB rolls and at most 14 files. These limits are operational defaults, not the business audit retention policy. Production must override the path to restricted, persistent storage and monitor disk space, sink failures and centralized collection; the file sink cannot guarantee durable audit delivery.
 
 ## Dependency health
 
@@ -28,7 +28,7 @@ No real directory endpoints are configured by this implementation. Validate live
 
 ## Secrets and deployment checklist
 
-Standard ASP.NET configuration loads Development user secrets for ID `dahub-api-development` and environment variables. Never run `user-secrets list` on real credentials in captured output. In Docker development prefer the existing ignored, ACL-protected secret files and per-service read-only mounts; user-secrets are a local development convenience, not encrypted storage. Never mount a full developer profile into the API container.
+Standard ASP.NET configuration loads Development user secrets for ID `dahub-api-development` and environment variables. Never run `user-secrets list` on real credentials in captured output. Prefer ignored, ACL-protected secret files with read access limited to the intended process identity. User secrets are a local development convenience and are stored without encryption.
 
 | Configuration/environment name | Purpose |
 | --- | --- |
