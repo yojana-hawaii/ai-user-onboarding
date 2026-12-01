@@ -52,7 +52,7 @@ try {
     Push-Location (Join-Path $root 'src/dahub-web')
     try {
         if ($InstallBrowsers) {
-            $installArguments = if ($IsLinux) { @('--with-deps') } else { @() }
+            $installArguments = @(if ($IsLinux) { '--with-deps' })
             node $NpmCli exec -- playwright install @installArguments
         }
         node $NpmCli run test:e2e

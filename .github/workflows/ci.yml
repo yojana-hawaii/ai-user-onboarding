@@ -65,10 +65,14 @@ jobs:
       - name: Install local SQL Server 2022
         shell: bash
         run: |
-          curl -fsSL https://packages.microsoft.com/keys/microsoft.asc |
-            sudo gpg --dearmor --yes -o /usr/share/keyrings/microsoft-prod.gpg
-          curl -fsSL https://packages.microsoft.com/config/ubuntu/22.04/mssql-server-2022.list |
-            sudo tee /etc/apt/sources.list.d/mssql-server-2022.list > /dev/null
+          signing_key="$RUNNER_TEMP/dahub-mssql-signing.asc"
+          curl -fsSLo "$signing_key" https://packages.microsoft.com/keys/microsoft.asc
+          fingerprint="$(gpg --batch --show-keys --with-colons "$signing_key" | awk -F: '$1 == "fpr" && !seen { print $10; seen=1 }')"
+          test "$fingerprint" = BC528686B50D79E339D3721CEB3E94ADBE1229CF
+          sudo gpg --batch --dearmor --yes -o /usr/share/keyrings/dahub-mssql.gpg "$signing_key"
+          sudo chmod 0644 /usr/share/keyrings/dahub-mssql.gpg
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/dahub-mssql.gpg] https://packages.microsoft.com/ubuntu/22.04/mssql-server-2022 jammy main' |
+            sudo tee /etc/apt/sources.list.d/dahub-mssql.list > /dev/null
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends mssql-server
           umask 077
