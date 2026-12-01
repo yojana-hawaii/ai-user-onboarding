@@ -6,7 +6,7 @@ Current dependency candidate: November 17, 2026, for final integration PR #51. T
 
 The earlier candidate attempt was blocked by the fresh picomatch HIGH advisory with no upstream patched release. The current remediation uses an independently reviewed patched fork with verified integrity/source/provenance and passing bounded regressions. Fresh full functional/security and separate SQL/SQL-security gates passed for that remediation, including zero npm vulnerabilities and zero HIGH/CRITICAL findings in all four images. Ten integrations have historical successful PR/develop runs; final PR #51 publication/current-head and develop CI are recorded separately in Notion. See the linked security record for exact scope and remaining acceptance.
 
-Development runs in Docker Desktop Linux containers on this Windows workstation. No workstation .NET SDK or npm installation was performed or is required. Production remains Windows Server 2022 and SQL Server 2022; Windows-specific integrations need separate validation when implemented.
+Current development and verification use native tooling. See the [Windows startup and verification instructions](../README.md#first-setup-and-daily-startup). Production remains Windows Server 2022 and SQL Server 2022. The dated toolchain and results below describe historical evidence.
 
 | Area | Selection | Observed validation |
 | --- | --- | --- |

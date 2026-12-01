@@ -1,16 +1,16 @@
 # Core background worker — WBS 1.7
 
-The worker runs in a separate process using the existing .NET 10 backend image. It does not start HTTP endpoints, OIDC middleware or session services. It registers the core NotificationRetry handler with Mock delivery by default; lifecycle handlers belong to later approval, provisioning and scheduling tasks. See [notification configuration and evidence](notifications.md). All eight schema job types are supported by the dispatcher; a missing, unknown or multiply registered handler fails visibly with `HandlerUnavailable`. The helpdesk choice remains deferred.
+The worker runs in a separate process using the .NET 10 backend entry point. It does not start HTTP endpoints, OIDC middleware or session services. It registers the core NotificationRetry handler with Mock delivery by default; lifecycle handlers belong to later approval, provisioning and scheduling tasks. See [notification configuration and evidence](notifications.md). All eight schema job types are supported by the dispatcher; a missing, unknown or multiply registered handler fails visibly with `HandlerUnavailable`. The helpdesk choice remains deferred.
 
 Apply `WorkerAttempts` after `InvalidatePermissionKeyChanges` before starting a worker. The migration creates `BackgroundJobAttempts`, keyed by `(JobId, Attempt)`, with UTC start/completion timestamps, outcome, safe error code and retry deadline. The runtime can insert/update attempts but cannot delete them. New jobs default to `MaxAttempts=4`; existing explicitly persisted budgets remain unchanged. No deployment migration is run automatically by the worker. Rolling back drops attempt evidence; archive it before any authorized rollback outside disposable tests.
 
 For an explicitly configured development database, start the separate worker with:
 
 ```powershell
-docker compose -f compose.yaml -f compose.worker.yaml --profile worker up -d worker
+dotnet run --project src/DaHub.API --launch-profile Development -- --worker
 ```
 
-This overlay inherits the existing non-root, read-only, capability-dropped backend container and mounts only the development database connection secret. The API does not run the polling loop. No worker starts through the normal development command. Production requires a separate restricted SQL/service identity, approved secret mounts, protected persistent operational logs and monitoring. No AD/Graph/helpdesk credentials or privileged live handlers are provided here.
+Set Database__ConnectionStringFile to the absolute path of the worker's protected development connection file before starting it. The API does not run the polling loop. No worker starts through the normal development command. Production requires a separate restricted SQL/service identity, approved secret mounts, protected persistent operational logs and monitoring. No AD/Graph/helpdesk credentials or privileged live handlers are provided here.
 
 The worker polls every 60 seconds when idle or storage is unavailable and drains due work sequentially. SQL `UPDATE ... OUTPUT` selects one due row under `UPDLOCK, READPAST, ROWLOCK`, ordered by due time and ID. Claim and attempt insertion commit atomically. Concurrent processes cannot claim the same queued attempt. SQL Server UTC time determines claims, recovery and retry deadlines; no application-clock synchronization is required for those operations. Tests exercise the supported SQL Server 2022 database with its default read-committed isolation configuration; enabling READ_COMMITTED_SNAPSHOT requires revisiting the claim hints.
 

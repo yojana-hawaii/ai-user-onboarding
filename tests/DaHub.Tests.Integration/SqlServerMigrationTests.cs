@@ -19,7 +19,7 @@ public sealed class SqlServerFactAttribute : FactAttribute
 {
     public SqlServerFactAttribute()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MSSQL_SA_PASSWORD")))
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DAHUB_TEST_SQL_CONNECTION_FILE")))
         {
             Skip = "Run scripts/test-dev-database.ps1 for isolated SQL Server checks.";
         }
@@ -28,25 +28,60 @@ public sealed class SqlServerFactAttribute : FactAttribute
 
 public sealed class SqlServerMigrationTests
 {
+    private static SqlConnectionStringBuilder LocalSqlAdministrator()
+    {
+        var path = Environment.GetEnvironmentVariable("DAHUB_TEST_SQL_CONNECTION_FILE")!;
+        Assert.True(Path.IsPathFullyQualified(path), "Use an absolute path to the protected test connection file.");
+        var connection = new SqlConnectionStringBuilder(File.ReadAllText(path));
+        const string loopback = "tcp:127.0.0.1,";
+        Assert.True(connection.DataSource.StartsWith(loopback, StringComparison.OrdinalIgnoreCase)
+            && ushort.TryParse(connection.DataSource.AsSpan(loopback.Length), out var port) && port != 0,
+            "The SQL tests require an explicit IPv4 loopback TCP port.");
+        Assert.True(string.Equals(connection.InitialCatalog, "master", StringComparison.OrdinalIgnoreCase),
+            "The test administrator must connect to master. The tests create their own database.");
+        Assert.NotEqual(SqlConnectionEncryptOption.Optional, connection.Encrypt);
+        return connection;
+    }
+
+    [SqlServerFact]
+    public async Task NativeSqlEnforcesEncryptionAndDisablesUnsafeFeatures()
+    {
+        var admin = LocalSqlAdministrator();
+        admin.Encrypt = SqlConnectionEncryptOption.Optional;
+        await using var server = new SqlConnection(admin.ConnectionString);
+        await server.OpenAsync();
+        await ExecuteAsync(server, """
+            IF CONVERT(int, SERVERPROPERTY('ProductMajorVersion')) <> 16
+                THROW 51000, 'SQL Server 2022 is required.', 1;
+            IF NOT EXISTS (SELECT 1 FROM sys.dm_exec_connections WHERE session_id = @@SPID
+                AND net_transport = 'TCP' AND encrypt_option = 'TRUE')
+                THROW 51000, 'Server must require encryption when the client requests optional encryption.', 1;
+            IF EXISTS (SELECT 1 FROM sys.configurations
+                WHERE name IN ('external scripts enabled', 'xp_cmdshell', 'Ole Automation Procedures',
+                    'clr enabled', 'Ad Hoc Distributed Queries', 'cross db ownership chaining')
+                    AND CONVERT(int, value_in_use) <> 0)
+                THROW 51000, 'Unsafe SQL feature is enabled.', 1;
+            IF EXISTS (SELECT 1 FROM sys.databases WHERE name = 'DaHub'
+                AND (is_trustworthy_on = 1 OR is_db_chaining_on = 1))
+                THROW 51000, 'DaHub database security settings are unsafe.', 1;
+            """);
+    }
+
     [SqlServerFact]
     public async Task MigrationsConstraintsRollbackAndRestrictedApiIdentityWorkOnRealSqlServer()
     {
-        // The target is fixed to the local Compose service; never use a caller-supplied database.
+        // Only a unique disposable database may receive test writes.
         var suffix = Guid.NewGuid().ToString("N");
         var databaseName = "DaHub_Test_" + suffix;
         var login = "dahub_test_" + suffix;
         var password = "Aa1!" + Guid.NewGuid().ToString("N");
-        var admin = new SqlConnectionStringBuilder
-        {
-            DataSource = "sql,1433",
-            InitialCatalog = "master",
-            UserID = "sa",
-            Password = Environment.GetEnvironmentVariable("MSSQL_SA_PASSWORD"),
-            Encrypt = true,
-            TrustServerCertificate = true
-        };
+        var admin = LocalSqlAdministrator();
         await using var server = new SqlConnection(admin.ConnectionString);
         await server.OpenAsync();
+        await ExecuteAsync(server, """
+            IF CONVERT(int, SERVERPROPERTY('IsIntegratedSecurityOnly')) = 1
+                THROW 51000, 'Use a separate SQL test instance with SQL logins enabled for the runtime-permission check.', 1;
+            """);
         try
         {
             await ExecuteAsync(server, $"CREATE DATABASE [{databaseName}]");
@@ -99,7 +134,12 @@ public sealed class SqlServerMigrationTests
             await ExecuteAsync(server, $"CREATE LOGIN [{login}] WITH PASSWORD=N'{password}', CHECK_POLICY=ON");
             await ExecuteAsync(connection, $"CREATE USER [{login}] FOR LOGIN [{login}]; GRANT CONNECT TO [{login}];");
             await ExecuteAsync(connection, $"ALTER ROLE [dahub_app_runtime] ADD MEMBER [{login}]");
-            var runtime = new SqlConnectionStringBuilder(admin.ConnectionString) { UserID = login, Password = password };
+            var runtime = new SqlConnectionStringBuilder(admin.ConnectionString)
+            {
+                IntegratedSecurity = false,
+                UserID = login,
+                Password = password
+            };
             await using (var runtimeContext = CreateContext(DatabaseConnection.Validate(runtime.ConnectionString, true)))
             {
                 Assert.Equal(3, await runtimeContext.Locations.CountAsync());

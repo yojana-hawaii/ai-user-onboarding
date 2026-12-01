@@ -82,7 +82,7 @@ Report what changed, what was verified, and any remaining limitation. Do not des
 
 - Internal employee lifecycle application for a nonprofit community health center. Keep patient PHI out of application records, tickets, fixtures, and logs.
 - Angular frontend and ASP.NET Core backend; on-premises Windows Server 2022 and SQL Server 2022. Confirm supported framework/runtime versions before scaffolding; do not assume an old version from historical WBS text.
-- The current backend remains on .NET 10 LTS. Preserve the digest-pinned Noble SDK image and its matching Ubuntu package fixes; SDK major upgrades require an explicit framework decision. Scheduled Dependabot version updates target develop after the proposed configuration is merged/promoted; security updates still use the default branch.
+- The current backend remains on .NET 10 LTS. SDK major upgrades require an explicit framework decision. Scheduled Dependabot version updates target develop after the proposed configuration is merged/promoted; security updates still use the default branch.
 - Phase 1 sign-in is direct Okta OIDC with MFA. Direct Entra ID sign-in is future work. AD, Entra ID, and Microsoft 365 provisioning/revocation remain in Phase 1.
 - Application roles and permissions are local, provider-independent data. The confirmed requirements govern detailed approval, urgent execution, delegation, scheduling, retention, and completion behavior.
 - Helpdesk choice remains SysAid or ManageEngine ServiceDesk Plus On-Premises. Use a mock provider until a provider and its integration configuration are confirmed. Equipment assignment and return tracking are deferred.
@@ -126,12 +126,12 @@ Use the branch and review conventions in CONTRIBUTING.md. Inspect the target bra
 
 1. Run the security gate before every PR: ./scripts/verify-security.ps1. For implementation changes, run ./scripts/verify.ps1 as well. Documentation-only work still requires the consistency checks described in section 4; report the checks actually run.
 2. Include Chromium, Firefox, and WebKit in browser integration/E2E testing through ./scripts/test-e2e.ps1. WebKit provides Safari engine coverage. Claim native Safari validation only after testing Safari on macOS.
-   Keep the Playwright package and digest-pinned browser image on the same version; PR #45 pairs both at 1.65.1. A package-only update can pass dependency scans while browser startup fails.
+   Install browser binaries with the lockfile version of Playwright and verify all three engines after updates.
 3. Enforce at least 80% line coverage in every backend application assembly and 80% frontend lines, statements, branches, and functions. Backend results merge fresh unit/integration hits; keep generated-code exclusions explicit and documented. Include untested application files in frontend coverage.
-4. Security checks cover working-tree/Git-history secrets, transitive NuGet dependencies, the frontend lockfile, and the actual backend/frontend/SQL/E2E images. NuGet advisories, npm HIGH/CRITICAL findings, image HIGH/CRITICAL findings (including unfixed ones), and scanner errors fail the configured gates. Preserve these gates when resolving findings.
+4. Security checks cover working-tree/Git-history secrets, transitive NuGet dependencies, the frontend lockfile, and reviewed npm toolchain regressions. NuGet advisories, npm HIGH/CRITICAL findings, secret findings, and scanner errors fail the configured gates. Preserve these gates when resolving findings.
 5. Run ./scripts/test-dev-sql-security.ps1 and ./scripts/test-dev-database.ps1 for SQL security, persistence, or database environment changes. Real SQL tests use a disposable database and synthetic data. The credential-free coverage run skips the SQL-only test, so report the separate SQL result explicitly.
-6. Keep application and scanner containers non-root, source/root filesystems read-only, capabilities dropped, and secrets limited to services that need them. Browser tests use their dedicated network and temporary profiles. Scanners receive exported public tool images rather than a Docker socket or credentials.
-7. Record security hardening actions, exact verification scope, and remaining findings in README.md and the relevant development/security record. Keep the Playwright package and browser-image versions aligned, preserve pinned image digests and lockfiles, and revisit temporary package patches when refreshing upstream images.
+6. Keep credentials limited to processes that need them. Browser tests use a loopback API with isolated configuration and temporary profiles. Keep scanner output redacted.
+7. Record security hardening actions, exact verification scope, and remaining findings in README.md and the relevant development/security record. Preserve lockfiles and review temporary package patches before replacing the native npm toolchain.
 8. Update related Notion task statuses and Progress Notes as part of the authorized PR workflow. Link the PR, verified commit, and CI evidence. Preserve acceptance criteria, estimates, and deferred work. Mark a task Completed only when its own criteria are met.
 9. Distinguish local checks, hosted checks on the current PR head, execution on main, and enforced branch protection. A workflow definition or successful local run does not prove hosted execution. Passing PR checks do not establish merge blocking on an unprotected target branch.
 
@@ -139,15 +139,21 @@ For connected writes, inspect every result. Stop the affected write batch on the
 
 ## 9. Development Commands and Verified Handoff
 
-Development uses Docker Desktop Linux containers and PowerShell 7. Workstation .NET/Node/npm installations are not required. Consult the checked-in manifests, lockfile, Dockerfiles, and README for current versions and setup.
+Local API and frontend development can run directly on Windows with PowerShell 7, the .NET 10 SDK, and Node.js 26 with npm 11. Use SQL Server 2022 for persistence. Local and hosted verification use native tools. Consult the manifests, lockfile and README for setup.
 
 - ./scripts/verify.ps1: Release builds, .NET analyzers, backend coverage, dotnet format, Angular ESLint, frontend build/coverage, Prettier, and three-engine browser tests.
-- Backend verification also restores the pinned dotnet-ef CLI, lists migrations without a connection, checks pending model changes and generates idempotent SQL in the artifact volume. These offline checks do not apply migrations; disposable SQL CLI acceptance is recorded separately.
-- ./scripts/verify-security.ps1: secret/dependency gates and all four image scans. Archives are copied into Docker-local scanner storage before analysis and cleaned up afterward; the operational scan timeout is 20 minutes.
+- Backend verification also restores the pinned dotnet-ef CLI, lists migrations without a connection, checks pending model changes and generates idempotent SQL under the ignored artifacts/migrations directory. These offline checks do not apply migrations; disposable SQL CLI acceptance is recorded separately.
+- ./scripts/verify-security.ps1: redacted source/history scans, transitive NuGet and npm dependency audits, and installed-copy npm regressions.
 - ./scripts/test-e2e.ps1: browser smoke tests against the isolated Angular/API test environment.
-- ./scripts/test-dev-sql-security.ps1: SQL encryption, feature, and container restriction checks.
+- ./scripts/test-dev-sql-security.ps1: native SQL encryption and unsafe feature checks.
 - ./scripts/test-dev-database.ps1: isolated migrations, constraints, rollback, readiness, and runtime-permission tests.
 - Development UI: https://localhost:4200. API Swagger: https://localhost:5081/swagger. OpenAPI: https://localhost:5081/openapi/v1.json. Documentation is exposed only in Development.
+
+### Local SQLEXPRESS and IIS verification — December 1, 2026
+
+- After restart, SQL Server 2022 Express (`.\SQLEXPRESS`) had Force Encryption and mixed-mode authentication active. The certificate-pinned connection worked on `127.0.0.1:1433`, and `sa` remained disabled.
+- Both native SQL tests passed as a SQL administrator without Docker. The security test verified encrypted TCP with an optional-encryption client. The disposable database test verified migrations, rollback, and restricted runtime permissions. The test database and login were removed.
+- The existing DaHub database was untouched. The IIS readiness endpoint at `https://localhost/api/health/ready` returned HTTP 200 Healthy after the restart and tests. Hosted CI for the native workflow is still pending. [Local verification record](docs/development-security.md#sqlexpress-and-iis-verification--december-1-2026)
 
 Historical hosted baseline verified November 8, 2026 (Pacific/Honolulu). The newer local implementation/security handoff follows in section 10; recheck current repository and hosted state before relying on either record:
 
@@ -176,10 +182,10 @@ Guide updated November 10, 2026 (Pacific/Honolulu). The results below were verif
 
 ### Configuration and deployment prerequisites
 
-- Follow `docs/authentication.md`. Okta is opt-in through `compose.okta.yaml`; `start-dev.ps1` does not enable it automatically. Unconfigured login returns 503, and enabled configurations with malformed settings/missing secrets fail startup.
+- Follow `docs/authentication.md`. Okta is opt-in through the native API environment or IIS settings. Unconfigured login returns 503, and enabled configurations with malformed settings/missing secrets fail startup.
 - Use the same HTTPS frontend/API origin. For local development, register `https://localhost:4200/api/auth/callback` and `https://localhost:4200/api/auth/signed-out`. The `/api/**` proxy carries both callbacks to the API.
-- Store the client secret in the ignored, ACL-protected `.secrets/okta-client-secret` file. Configure only the issuer, client ID and public origin in the ignored `.env`; never place the secret there or in this guide.
-- After HTTPS/database setup, use `docker compose -f compose.yaml -f compose.database.yaml -f compose.okta.yaml up -d --build api web` for an explicitly configured tenant. Use the same overlays for subsequent operations. Do not create tenant applications, enroll real identities or alter MFA policy without authorization for that environment.
+- Store the client secret in the ignored, ACL-protected `.secrets/okta-client-secret` file. Configure the issuer, client ID, public origin and protected secret path in the native API environment or IIS settings.
+- After HTTPS and database setup, follow the native startup steps in README.md. Do not create tenant applications, enroll real identities or alter MFA policy without authorization for that environment.
 
 ### Verified local results and dependency remediation
 
@@ -232,7 +238,7 @@ The complete functional and security gates were repeated after remediation and p
 
 ## 14. WBS 1.7 worker and retry handoff — November 14, 2026
 
-- The separate opt-in worker process starts through `compose.worker.yaml` using the existing backend image and `--worker` entry point. It starts no HTTP/OIDC/session services and mounts no tenant or API-session secrets. The API process does not poll jobs. Production workflow handlers and live directory/M365/helpdesk writes remain deferred; the provider-neutral helpdesk decision remains open.
+- The separate opt-in worker process uses the native `--worker` entry point. It starts no HTTP/OIDC/session services and mounts no tenant or API-session secrets. The API process does not poll jobs. Production workflow handlers and live directory/M365/helpdesk writes remain deferred; the provider-neutral helpdesk decision remains open.
 - Apply `WorkerAttempts` after `InvalidatePermissionKeyChanges` before deploying the worker. It adds `BackgroundJobAttempts` keyed by JobId/Attempt and changes the new-job default to four total attempts. Existing persisted budgets remain unchanged. Atomic SQL UPDATE OUTPUT claims and attempt inserts commit together; runtime DELETE of attempt history is denied. Retain completed/failed/cancelled jobs and their evidence. No persistent database migration or worker deployment occurred during implementation.
 - Only explicit known transient results retry, with 1/4/16-minute delays. Unexpected exceptions, cancellation, timeout and abandoned claims stop with ReconciliationRequired. Reconcile external results before replay; the attempt/StartedAt completion fence does not provide an external exactly-once guarantee. Handlers must enforce current revision, employment period, approved UTC end time and authority before each side effect and reuse stable action keys/results. See docs/background-worker.md for the contract and recovery limits.
 - Local scripts/verify.ps1 passed: 8 unit, 111 credential-free integration/protocol, 12 frontend and all 6 Chromium/Firefox/WebKit tests, with builds/analyzers/lint/formatting and coverage gates intact. Backend line coverage: API 95.09%, Infrastructure 88.21%, Core 100%; frontend statements/branches/functions/lines: 96.03%/92.95%/96.29%/95.58%. WebKit is engine coverage; native Safari remains unverified. The real-SQL test and SQL security checks passed separately using disposable synthetic data. Run SQL probes separately from Coverlet runs that instrument the shared artifact volume.

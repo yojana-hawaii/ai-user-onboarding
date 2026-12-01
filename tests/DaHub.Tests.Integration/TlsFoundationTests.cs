@@ -22,7 +22,12 @@ public sealed class TlsFoundationTests
     {
         using var key = RSA.Create(2048);
         var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+        using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+        // Schannel needs a Windows key container for the synthetic HTTPS server.
+        using var windowsCertificate = OperatingSystem.IsWindows()
+            ? X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pkcs12), null, X509KeyStorageFlags.UserKeySet)
+            : null;
+        var certificate = windowsCertificate ?? generated;
         var directory = Path.Combine(Path.GetTempPath(), "dahub-tls-test-" + Guid.NewGuid());
         try
         {

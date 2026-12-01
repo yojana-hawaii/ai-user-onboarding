@@ -8,15 +8,19 @@ After complete protocol validation, login updates `LastLoginAt` and appends a `L
 
 1. An Okta administrator creates an **OIDC Web Application** using authorization code flow and a client secret. Assign only intended users. Configure its application sign-in policy to **require MFA**; do not create a password-only policy exception. MFA enforcement is an Okta policy requirement and must be verified in that tenant before release.
 2. Register exactly `https://localhost:4200/api/auth/callback` as sign-in redirect URI and `https://localhost:4200/api/auth/signed-out` as sign-out redirect URI. These are frontend-origin URLs: Angular proxies `/api/**` to the backend, including callbacks. Use the deployment's HTTPS origin in other environments.
-3. In the ignored root `.env`, set `DAHUB_OKTA_ISSUER` to the exact issuer in the administrator's trusted metadata, `DAHUB_OKTA_CLIENT_ID` to the client ID, and optionally `DAHUB_PUBLIC_ORIGIN` (default `https://localhost:4200`). Do not put the client secret in this file. Place it in `.secrets/okta-client-secret` with ACLs restricted to the current user and SYSTEM, following the database-secret storage convention. Never commit or print its contents.
-4. Enroll the independently verified issuer/subject through the controlled bootstrap or authorized enrollment process below. Do not infer a subject from email or automatically bootstrap an administrator at login.
-5. After HTTPS and database setup, start with the opt-in overlay:
+3. Set these environment variables in the native API process or IIS application configuration. Use the exact issuer from trusted Okta metadata, the application client ID, and the deployed frontend origin. Keep the client secret in the ACL-protected, ignored `.secrets/okta-client-secret` file. Give only the API identity access to that file.
 
-```powershell
-docker compose -f compose.yaml -f compose.database.yaml -f compose.okta.yaml up -d --build api web
-```
+   ```text
+   Okta__Enabled=true
+   Okta__Issuer=<verified issuer>
+   Okta__ClientId=<application client ID>
+   Okta__PublicOrigin=https://localhost:4200
+   Okta__ClientSecretFile=<absolute path to protected client secret>
+   ```
 
-Use the same overlays for subsequent restarts. `start-dev.ps1` does not enable Okta automatically. Without the overlay/configuration, login returns 503 and existing health/scaffold tools continue to work. When enabled, missing secrets or malformed settings fail startup. Production must explicitly enable/configure Okta, configure `AllowedHosts` for its hostname, and serve the frontend and API under the same HTTPS origin. `PublicOrigin` fixes callback and return origins independently of request Host headers. Do not enable forwarded-header trust for arbitrary proxies.
+   For the localhost IIS site, set the public origin to `https://localhost` and register `https://localhost/api/auth/callback` and `https://localhost/api/auth/signed-out` in Okta.
+4. Enroll the independently verified issuer and subject through the controlled bootstrap or authorized enrollment process below.
+5. After HTTPS and database setup, use the native startup commands in [the README](../README.md#first-setup-and-daily-startup) or start the IIS site. Unconfigured login returns 503. Enabling sign-in with missing secrets or invalid settings fails startup. Set `AllowedHosts` to the deployment hostname and keep the API and frontend on the same HTTPS origin.
 
 ## Session and CSRF boundaries
 
