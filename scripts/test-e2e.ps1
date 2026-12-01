@@ -19,7 +19,7 @@ if (-not $NpmCli) {
 # Keep this synthetic API independent of real development connections and secrets.
 $artifacts = Join-Path $root 'artifacts/e2e'
 dotnet build (Join-Path $root 'src/DaHub.API') --configuration Release --artifacts-path $artifacts
-$dotnet = (Get-Command dotnet -CommandType Application).Source
+$dotnet = (Get-Command dotnet -CommandType Application | Select-Object -First 1).Source
 $api = [Diagnostics.ProcessStartInfo]::new($dotnet)
 $api.UseShellExecute = $false
 if ($IsWindows) { $api.CreateNoWindow = $true }

@@ -39,5 +39,5 @@ finally {
     if ($resolved -cne [IO.Path]::GetFullPath($stage) -or ((Get-Item -LiteralPath $stage).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Unexpected source scan directory.'
     }
-    Remove-Item -LiteralPath $resolved -Recurse
+    Remove-Item -LiteralPath $resolved -Recurse -Force
 }
