@@ -161,6 +161,10 @@ Local API and frontend development can run directly on Windows with PowerShell 7
 - The automatic push run passed Security checks, including both native SQL tests. Its build job and overall workflow were canceled. [Automatic push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46760903264)
 - PR #73's AUTH-01 documentation clarification was squash-merged into `develop` at `becd8bc`. The hosted push run on that commit passed **Build, test and format** and **Security checks**. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker. [PR #73](https://github.com/yojana-hawaii/ai-user-onboarding/pull/73) · [Hosted run 46835800192](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46835800192)
 
+### PR #74 hosted verification — December 2, 2026
+
+- PR #74 was squash-merged into `develop` at `61387b2`. The hosted push run on that commit passed **Build, test and format** and **Security checks**. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, with zero skips. [PR #74](https://github.com/yojana-hawaii/ai-user-onboarding/pull/74) · [Hosted run 46958794844](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46958794844)
+
 Historical hosted baseline verified November 8, 2026 (Pacific/Honolulu). The newer local implementation/security handoff follows in section 10; recheck current repository and hosted state before relying on either record:
 
 - PR #17 (private project evidence), verified commit ee99fb4667aa0d91bb1b1eb9dfb55c4c31b615e1. Both hosted build/test/format and security jobs passed.
