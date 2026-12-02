@@ -112,6 +112,8 @@ The existing DaHub database was untouched. The [IIS readiness endpoint](https://
 
 [PR #71](https://github.com/yojana-hawaii/ai-user-onboarding/pull/71) was squash-merged into `develop` at `cf7ed0f`. Both jobs passed on that exact commit in the [manually triggered hosted run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46763566220), including the native SQL security and disposable database tests without Docker. The [automatic push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46760903264) passed both native SQL tests. Its build job and overall workflow were canceled.
 
+The AUTH-01 documentation clarification in PR #73 was squash-merged into `develop` at `becd8bc`. The hosted push run on that commit passed **Build, test and format** and **Security checks**, including the native SQL security and disposable database tests without Docker. [PR #73](https://github.com/yojana-hawaii/ai-user-onboarding/pull/73) · [Hosted run 46835800192](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46835800192)
+
 ### Okta/session security verification — November 9, 2026
 
 The complete `./scripts/verify-security.ps1` suite passed locally, including working-tree/fetched-history secret scans (11 commits), transitive NuGet auditing and scans of all four built development images:
