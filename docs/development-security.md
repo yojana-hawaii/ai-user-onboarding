@@ -28,6 +28,15 @@ Both tests ran natively as a SQL administrator without Docker on local checkout 
 - **Manually triggered run:** Build, test and format and Security checks passed on the exact merged commit. The build job passed 39 browser tests. The security job ran both the native SQL security test and the disposable database test against a hosted loopback SQL Server 2022 instance without Docker. Both tests passed with zero skips. [Passing hosted run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46763566220)
 - **Automatic push run:** Security checks passed, including both native SQL tests with zero skips. The Build, test and format job was canceled, and the overall run concluded `cancelled`. [Automatic push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46760903264)
 
+## PR #73 merge and hosted verification — December 1, 2026
+
+PR #73 was squash-merged into `develop` at `becd8bc1e71b8b4a0451e571f4135fb337e25c5a` (`becd8bc`). It clarifies that AUTH-01 uses direct Okta OIDC sign-in with MFA in Phase 1 and defers direct Entra ID and Auth0 sign-in. [PR #73](https://github.com/yojana-hawaii/ai-user-onboarding/pull/73)
+
+The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The security job passed both native SQL tests against a hosted loopback SQL Server 2022 instance without Docker. [Hosted run 46835800192](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46835800192)
+
+- [Native SQL security test](../scripts/test-dev-sql-security.ps1)
+- [Native disposable database test](../scripts/test-dev-database.ps1)
+
 ## UI regression coverage from PR #25 — November 20, 2026
 
 The user authorized adapting only PR #25's useful regressions to current develop `6c9221442ef44052eeb009dac79165feca11687d`, running required checks and opening a new draft PR. PR #25 itself remains closed/unmerged; its historical UI, branding, dependencies and lockfile are not restored. Current TestBed/RouterTestingHarness tests cover four stale-response combinations (older success/error after newer revoked or signed-out state), permission revocation while navigating through both eager and lazy guards, and query-only session rechecks with exact return-URL preservation. Playwright adds a six-role desktop/mobile matrix, stacked mobile layout and overflow assertions, revocation/loading cleanup and same-document query-navigation expiry in all three engines.
