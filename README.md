@@ -118,6 +118,10 @@ The AUTH-01 documentation clarification in PR #73 was squash-merged into `develo
 
 PR #74 was squash-merged into `develop` at `61387b2`. The hosted push run passed **Build, test and format** and **Security checks** on that commit, including the native SQL security and disposable database tests without Docker. [PR #74](https://github.com/yojana-hawaii/ai-user-onboarding/pull/74) · [Hosted run 46958794844](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46958794844)
 
+### PR #75 hosted verification — December 2, 2026
+
+PR #75 was squash-merged into `develop` at `43f04dd`. The hosted push run passed **Build, test and format** and **Security checks** on that commit, including the native SQL security and disposable database tests without Docker. [PR #75](https://github.com/yojana-hawaii/ai-user-onboarding/pull/75) · [Hosted run 46969563909](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46969563909)
+
 ### Okta/session security verification — November 9, 2026
 
 The complete `./scripts/verify-security.ps1` suite passed locally, including working-tree/fetched-history secret scans (11 commits), transitive NuGet auditing and scans of all four built development images:
