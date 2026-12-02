@@ -48,6 +48,8 @@ Organization-seed local verification (November 14, 2026): full functional gate p
 
 The November 14 preparation snapshot recorded uncommitted `feature/1.2.3.4-organization-seeds` changes and six reconciled Notion WBS records. That publication state is historical: PR #31 subsequently merged into develop, and approved exact-tree PR #33 promoted the verified tree to main after conflicted PR #32 was closed. PR and main checks passed; operational acceptance remains open. See the [preparation record](docs/development-security.md#organization-seed-pre-pr-preparation--november-14-2026) and the dated promotion completion notes below.
 
+Phase 1 uses direct Okta OIDC sign-in with MFA (AUTH-01). Direct Entra ID and Auth0 sign-in are deferred.
+
 See [Okta setup and session security](docs/authentication.md) to configure the opt-in sign-in integration, enroll verified identities and validate MFA in your tenant. The server-side session store supports one API instance and invalidates sessions on restart; live tenant validation remains required.
 
 WBS 1.2.2.3 now enforces verified-worker profile completeness and required primary assignments on tracked persistence writes, including later edits/removals. PendingHR imports may remain incomplete; lifecycle request writes require HR verification. A null manager with the HR attestation records the confirmed no-manager case. See the [profile guard and transaction contract](docs/database-foundation.md#verified-worker-profile-guard--wbs-1223). Authorized HR endpoints and verification auditing remain subsequent workflow work.
