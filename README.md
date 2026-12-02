@@ -106,6 +106,10 @@ On `.\SQLEXPRESS`, Force Encryption and mixed-mode authentication were verified 
 
 The existing DaHub database was untouched. The [IIS readiness endpoint](https://localhost/api/health/ready) returned HTTP 200 Healthy. See the [local verification record](docs/development-security.md#sqlexpress-and-iis-verification--december-1-2026).
 
+### Hosted verification on develop — December 1, 2026
+
+[PR #71](https://github.com/yojana-hawaii/ai-user-onboarding/pull/71) was squash-merged into `develop` at `cf7ed0f`. Both jobs passed on that exact commit in the [manually triggered hosted run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46763566220), including the native SQL security and disposable database tests without Docker. The [automatic push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46760903264) passed both native SQL tests. Its build job and overall workflow were canceled.
+
 ### Okta/session security verification — November 9, 2026
 
 The complete `./scripts/verify-security.ps1` suite passed locally, including working-tree/fetched-history secret scans (11 commits), transitive NuGet auditing and scans of all four built development images:
