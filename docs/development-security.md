@@ -8,7 +8,7 @@ DaHub development and verification now use native .NET, Node.js, Playwright, Git
 
 Local IIS served the Angular shell and SQL-backed readiness with HTTP 200 over trusted localhost HTTPS. The full native functional gate passed with 28 unit tests, 179 credential-free integration tests, 29 frontend tests, and 15 Playwright tests across Chromium, Firefox and WebKit. Both coverage gates, formatting, and offline EF checks passed. The native security gate passed, including Gitleaks across the working source and 99 local Git commits, no NuGet advisories, zero npm advisories, and ten installed-copy picomatch regression checks. The lockfile moved `cross-spawn` from 7.0.6 to 7.1.2 after the npm gate flagged a critical Windows advisory. [Advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
 
-The workflow passed local actionlint validation. Hosted execution remains pending. The December 1 entry records the follow-up local SQL verification.
+The workflow passed local actionlint validation. The December 1 entries record the follow-up local SQL and hosted verification.
 
 Draft PR preparation against the current `develop` base updated the scoped `minimatch` override and the verification npm copy to 11.0.8. The native audit found that the previous 11.0.1 pin was affected by newly published advisories. The application lockfile audit returned zero vulnerabilities after the update. [CVE-2026-140008](https://github.com/advisories/GHSA-cf2h-pxjq-68xw) · [CVE-2026-140006](https://github.com/advisories/GHSA-c859-jr93-m5j4)
 
@@ -20,6 +20,13 @@ The local Windows SQL Server 2022 Express instance (`.\SQLEXPRESS`) restarted wi
 - [Native disposable database test](../scripts/test-dev-database.ps1) passed. It verified migrations, rollback, and restricted runtime permissions in a uniquely named test database. The post-test inventory confirmed that the test database and SQL login were removed.
 
 Both tests ran natively as a SQL administrator without Docker on local checkout `8f04ba5` plus the native changes. All test writes were confined to the disposable database. The existing DaHub database was untouched, and the [IIS readiness endpoint](https://localhost/api/health/ready) returned HTTP 200 Healthy after the restart and tests.
+
+## PR #71 merge and hosted verification — December 1, 2026
+
+[PR #71](https://github.com/yojana-hawaii/ai-user-onboarding/pull/71) was squash-merged into `develop` at `cf7ed0f2a909893e2d6f65ccd18ea17e1b039a5b` (`cf7ed0f`). The merged tree matched the verified PR head tree.
+
+- **Manually triggered run:** Build, test and format and Security checks passed on the exact merged commit. The build job passed 39 browser tests. The security job ran both the native SQL security test and the disposable database test against a hosted loopback SQL Server 2022 instance without Docker. Both tests passed with zero skips. [Passing hosted run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46763566220)
+- **Automatic push run:** Security checks passed, including both native SQL tests with zero skips. The Build, test and format job was canceled, and the overall run concluded `cancelled`. [Automatic push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46760903264)
 
 ## UI regression coverage from PR #25 — November 20, 2026
 

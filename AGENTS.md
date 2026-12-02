@@ -153,7 +153,12 @@ Local API and frontend development can run directly on Windows with PowerShell 7
 
 - After restart, SQL Server 2022 Express (`.\SQLEXPRESS`) had Force Encryption and mixed-mode authentication active. The certificate-pinned connection worked on `127.0.0.1:1433`, and `sa` remained disabled.
 - Both native SQL tests passed as a SQL administrator without Docker. The security test verified encrypted TCP with an optional-encryption client. The disposable database test verified migrations, rollback, and restricted runtime permissions. The test database and login were removed.
-- The existing DaHub database was untouched. The IIS readiness endpoint at `https://localhost/api/health/ready` returned HTTP 200 Healthy after the restart and tests. Hosted CI for the native workflow is still pending. [Local verification record](docs/development-security.md#sqlexpress-and-iis-verification--december-1-2026)
+- The existing DaHub database was untouched. The IIS readiness endpoint at `https://localhost/api/health/ready` returned HTTP 200 Healthy after the restart and tests. [Local verification record](docs/development-security.md#sqlexpress-and-iis-verification--december-1-2026)
+
+### Hosted verification on develop — December 1, 2026
+
+- [PR #71](https://github.com/yojana-hawaii/ai-user-onboarding/pull/71) was squash-merged into `develop` at `cf7ed0f`. Both hosted jobs passed on that exact commit, including the native SQL security and disposable database tests without Docker. [Manually triggered hosted run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46763566220)
+- The automatic push run passed Security checks, including both native SQL tests. Its build job and overall workflow were canceled. [Automatic push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46760903264)
 
 Historical hosted baseline verified November 8, 2026 (Pacific/Honolulu). The newer local implementation/security handoff follows in section 10; recheck current repository and hosted state before relying on either record:
 
