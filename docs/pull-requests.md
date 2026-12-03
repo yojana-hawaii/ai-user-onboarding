@@ -9,6 +9,7 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - The README explains project setup and use, AGENTS.md holds agent guidance and current status, and this file collects PR and CI evidence. Update the development guides for native Windows and retain dated verification results.
 - The change targets `develop` and affects Markdown only. All 104 local Markdown links resolve, whitespace checks passed, and the three development records no longer reference retired tooling.
 - The native security gate passed. Gitleaks found no leaks in the source or 139 local history commits, NuGet restore reported no advisories, npm reported zero vulnerabilities, and all 10 installed-copy checks passed.
+- Opened against `develop` on December 3, 2026. [PR #87](https://github.com/yojana-hawaii/ai-user-onboarding/pull/87)
 
 ### Local SQLEXPRESS and IIS verification — December 1, 2026
 
