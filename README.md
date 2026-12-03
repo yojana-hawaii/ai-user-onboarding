@@ -148,6 +148,10 @@ PR #81 was squash-merged into `develop` at `36bd9de`. The automatic push run pas
 
 PR #82 was squash-merged into `develop` at `2da1556`. The automatic push run passed both hosted jobs on that commit, including the native SQL security and disposable database tests without Docker. [PR #82](https://github.com/yojana-hawaii/ai-user-onboarding/pull/82) · [Hosted run 47061675365](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47061675365)
 
+### PR #84 hosted verification
+
+PR #84 updated `angular-eslint` to 22.8.0 and was squash-merged into `develop` at `a6b30b8`. Both hosted jobs passed on the merged commit, including the native SQL security and disposable database tests without Docker. [PR #84](https://github.com/yojana-hawaii/ai-user-onboarding/pull/84) · [Hosted run 47073943729](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47073943729)
+
 ### Okta/session security verification — November 9, 2026
 
 The complete `./scripts/verify-security.ps1` suite passed locally, including working-tree/fetched-history secret scans (11 commits), transitive NuGet auditing and scans of all four built development images:

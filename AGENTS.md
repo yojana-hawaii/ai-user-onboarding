@@ -195,6 +195,10 @@ Local API and frontend development can run directly on Windows with PowerShell 7
 
 - PR #82 was squash-merged into `develop` at `2da1556`. The automatic push run passed **Build, test and format** and **Security checks**. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, with zero skips. [PR #82](https://github.com/yojana-hawaii/ai-user-onboarding/pull/82) · [Hosted run 47061675365](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47061675365)
 
+### PR #84 hosted verification
+
+- PR #84 updated `angular-eslint` to 22.8.0 and was squash-merged into `develop` at `a6b30b8`. The automatic push run passed **Build, test and format** and **Security checks** on the merged commit. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, with zero skips. [PR #84](https://github.com/yojana-hawaii/ai-user-onboarding/pull/84) · [Hosted run 47073943729](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47073943729)
+
 Historical hosted baseline verified November 8, 2026 (Pacific/Honolulu). The newer local implementation/security handoff follows in section 10; recheck current repository and hosted state before relying on either record:
 
 - PR #17 (private project evidence), verified commit ee99fb4667aa0d91bb1b1eb9dfb55c4c31b615e1. Both hosted build/test/format and security jobs passed.
