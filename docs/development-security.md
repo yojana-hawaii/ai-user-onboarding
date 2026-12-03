@@ -21,6 +21,8 @@ The local Windows SQL Server 2022 Express instance (`.\SQLEXPRESS`) restarted wi
 
 Both tests ran natively as a SQL administrator without Docker on local checkout `8f04ba5` plus the native changes. All test writes were confined to the disposable database. The existing DaHub database was untouched, and the [IIS readiness endpoint](https://localhost/api/health/ready) returned HTTP 200 Healthy after the restart and tests.
 
+The HTTP 200 readiness result covers local Windows 11 IIS and SQL connectivity. WBS 1.5.5.1 also requires a verified HTTP 80-to-HTTPS 443 redirect with path and query preserved, trusted hostname certificate validation, and no plaintext API responses. Local HSTS, TLS policy, and mixed-content checks belong to WBS 1.5.5. Windows Server 2022 deployment acceptance remains open under WBS 1.10.2. [Local verification procedure](windows-11-iis-verification.md) · [Deployment criteria](api-foundation.md#iis-verification-and-deployment-acceptance)
+
 ## PR #71 merge and hosted verification — December 1, 2026
 
 [PR #71](https://github.com/yojana-hawaii/ai-user-onboarding/pull/71) was squash-merged into `develop` at `cf7ed0f2a909893e2d6f65ccd18ea17e1b039a5b` (`cf7ed0f`). The merged tree matched the verified PR head tree.
