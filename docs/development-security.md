@@ -105,6 +105,12 @@ PR #82 recorded the PR #81 merge and hosted CI evidence. It was squash-merged in
 
 The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The hosted security log confirmed that `test-dev-sql-security.ps1` and `test-dev-database.ps1` both passed without Docker, with zero skips. [Hosted run 47061675365](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47061675365)
 
+## PR #84 merge and hosted verification
+
+PR #84 brought the `angular-eslint` 22.8.0 update from PR #65 onto the native development baseline and regenerated the frontend lockfile. It was squash-merged into `develop` at `a6b30b8024b7148df7f489050cfc115b9ad0cc2c` (`a6b30b8`). [PR #84](https://github.com/yojana-hawaii/ai-user-onboarding/pull/84)
+
+The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The hosted security log confirmed that `test-dev-sql-security.ps1` and `test-dev-database.ps1` both passed without Docker, with zero skips. [Hosted run 47073943729](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47073943729)
+
 ## UI regression coverage from PR #25 — November 20, 2026
 
 The user authorized adapting only PR #25's useful regressions to current develop `6c9221442ef44052eeb009dac79165feca11687d`, running required checks and opening a new draft PR. PR #25 itself remains closed/unmerged; its historical UI, branding, dependencies and lockfile are not restored. Current TestBed/RouterTestingHarness tests cover four stale-response combinations (older success/error after newer revoked or signed-out state), permission revocation while navigating through both eager and lazy guards, and query-only session rechecks with exact return-URL preservation. Playwright adds a six-role desktop/mobile matrix, stacked mobile layout and overflow assertions, revocation/loading cleanup and same-document query-navigation expiry in all three engines.
