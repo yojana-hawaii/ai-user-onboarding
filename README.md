@@ -130,6 +130,10 @@ PR #76 was squash-merged into `develop` at `84c9385`. The hosted push run passed
 
 PR #77 was squash-merged into `develop` at `7d220ef`. The hosted push run passed **Build, test and format** and **Security checks** on that commit, including the native SQL security and disposable database tests without Docker. [PR #77](https://github.com/yojana-hawaii/ai-user-onboarding/pull/77) · [Hosted run 46995307974](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46995307974)
 
+### PR #78 hosted verification
+
+PR #78 was squash-merged into `develop` at `82336a7`. The hosted push run passed **Build, test and format** and **Security checks** on that commit, including the native SQL security and disposable database tests without Docker. [PR #78](https://github.com/yojana-hawaii/ai-user-onboarding/pull/78) · [Hosted run 47015833753](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47015833753)
+
 ### Okta/session security verification — November 9, 2026
 
 The complete `./scripts/verify-security.ps1` suite passed locally, including working-tree/fetched-history secret scans (11 commits), transitive NuGet auditing and scans of all four built development images:

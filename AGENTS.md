@@ -177,6 +177,10 @@ Local API and frontend development can run directly on Windows with PowerShell 7
 
 - PR #77 was squash-merged into `develop` at `7d220ef`. The hosted push run passed **Build, test and format** and **Security checks** on that commit. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, with zero skips. [PR #77](https://github.com/yojana-hawaii/ai-user-onboarding/pull/77) · [Hosted run 46995307974](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46995307974)
 
+### PR #78 hosted verification
+
+- PR #78 was squash-merged into `develop` at `82336a7`. The hosted push run on that commit passed **Build, test and format** and **Security checks**. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, with zero skips. [PR #78](https://github.com/yojana-hawaii/ai-user-onboarding/pull/78) · [Hosted run 47015833753](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47015833753)
+
 Historical hosted baseline verified November 8, 2026 (Pacific/Honolulu). The newer local implementation/security handoff follows in section 10; recheck current repository and hosted state before relying on either record:
 
 - PR #17 (private project evidence), verified commit ee99fb4667aa0d91bb1b1eb9dfb55c4c31b615e1. Both hosted build/test/format and security jobs passed.
