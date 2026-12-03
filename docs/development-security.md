@@ -84,6 +84,15 @@ The automatic push run on the merged commit passed **Build, test and format** an
 - [Native SQL security test](../scripts/test-dev-sql-security.ps1)
 - [Native disposable database test](../scripts/test-dev-database.ps1)
 
+## PR #80 merge and hosted verification
+
+PR #80 clarified local and deployed IIS acceptance and the requirements for deferred Entra ID and Auth0 sign-in. It was squash-merged into `develop` at `fc2bf10e860808fb7046550f10b8a3d8892ce33a` (`fc2bf10`). [PR #80](https://github.com/yojana-hawaii/ai-user-onboarding/pull/80)
+
+The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The hosted security log confirmed that both native SQL tests passed without Docker, with zero skips. [Hosted run 47055181645](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47055181645)
+
+- [Native SQL security test](../scripts/test-dev-sql-security.ps1)
+- [Native disposable database test](../scripts/test-dev-database.ps1)
+
 ## UI regression coverage from PR #25 — November 20, 2026
 
 The user authorized adapting only PR #25's useful regressions to current develop `6c9221442ef44052eeb009dac79165feca11687d`, running required checks and opening a new draft PR. PR #25 itself remains closed/unmerged; its historical UI, branding, dependencies and lockfile are not restored. Current TestBed/RouterTestingHarness tests cover four stale-response combinations (older success/error after newer revoked or signed-out state), permission revocation while navigating through both eager and lazy guards, and query-only session rechecks with exact return-URL preservation. Playwright adds a six-role desktop/mobile matrix, stacked mobile layout and overflow assertions, revocation/loading cleanup and same-document query-navigation expiry in all three engines.
