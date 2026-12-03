@@ -6,6 +6,10 @@ DaHub uses the ASP.NET Core OpenID Connect handler with authorization code flow 
 
 After complete protocol validation, login updates `LastLoginAt` and appends a `Login` audit event with stable `ActorUserId`. The session principal contains local user ID, local identity-link ID, display name, local UPN snapshot, authorization version and locally resolved permission keys. Each authenticated request rechecks account/link activity and `AuthorizationVersion` in SQL. Inactive or revoked accounts/links invalidate the session. A version mismatch on an active account reloads its local permission union and verifies the version again before replacing/renewing the server-side principal. Concurrent changes during refresh fail closed. Database failures deny access through the exception handler; no cached authorization fallback is used. Local permission and resource policies are implemented for WBS 1.4; authorized enrollment APIs and a deployment-only first-Admin batch are implemented below; enrollment UI and role administration remain separate work; an authenticated session alone must never authorize employee provisioning.
 
+## Deferred providers
+
+Future Entra ID and Auth0 connections must validate a trusted issuer, enforce MFA equivalent to the Okta policy (AUTH-05), and use explicit, audited issuer and subject links to existing `AppUsers.Id` values. Preserve local roles, session protections, and audit history. Verify login and logout for each provider before enabling it.
+
 ## Configure a development tenant
 
 1. An Okta administrator creates an **OIDC Web Application** using authorization code flow and a client secret. Assign only intended users. Configure its application sign-in policy to **require MFA**; do not create a password-only policy exception. MFA enforcement is an Okta policy requirement and must be verified in that tenant before release.

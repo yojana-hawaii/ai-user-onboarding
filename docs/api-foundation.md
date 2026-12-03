@@ -2,6 +2,12 @@
 
 The API uses .NET 10 and its existing server-side Okta session boundary. This foundation adds no employee workflow, role administration, directory mutation or production deployment.
 
+## IIS verification and deployment acceptance
+
+WBS 1.5.5.1 covers the published application on local Windows 11 IIS. Verify that HTTP port 80 returns a 301 redirect to the equivalent HTTPS URL with the path and query preserved, HTTPS port 443 presents a trusted certificate valid for the hostname, and the API serves no plaintext responses. WBS 1.5.5 also covers local HSTS, the TLS minimum, and frontend mixed-content checks. [Local IIS verification procedure](windows-11-iis-verification.md)
+
+WBS 1.10.2 covers the Windows Server 2022 deployment. Verify IIS bindings, certificate trust and recovery, HTTP redirects, HSTS on HTTPS responses including errors, TLS 1.2 or later, and same-origin frontend and API traffic without mixed content. Web and worker restart and SQL connectivity remain part of that acceptance.
+
 ## Errors and input validation
 
 Unhandled exceptions, malformed minimal-API parameters, FluentValidation `ValidationException`, and empty 4xx/5xx responses return `application/problem+json` with `type`, `title`, `status`, a safe `detail`, and `correlationId`. Authentication/authorization keep their 401/403 semantics. Antiforgery failures return 400. Validation exceptions map to 400 without reflecting attempted input, validator messages or exception details. Future form endpoints must explicitly invoke their validators before side effects; this foundation does not claim form validation for unimplemented workflows.

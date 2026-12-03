@@ -155,6 +155,8 @@ Local API and frontend development can run directly on Windows with PowerShell 7
 - Both native SQL tests passed as a SQL administrator without Docker. The security test verified encrypted TCP with an optional-encryption client. The disposable database test verified migrations, rollback, and restricted runtime permissions. The test database and login were removed.
 - The existing DaHub database was untouched. The IIS readiness endpoint at `https://localhost/api/health/ready` returned HTTP 200 Healthy after the restart and tests. [Local verification record](docs/development-security.md#sqlexpress-and-iis-verification--december-1-2026)
 
+- WBS 1.5.5.1 owns local Windows 11 IIS redirect and certificate acceptance. WBS 1.5.5 also covers HSTS, the TLS minimum, and browser mixed-content checks. WBS 1.10.2 owns the corresponding Windows Server 2022 deployment checks, including certificate recovery, web and worker restarts, and SQL connectivity. Track evidence for each environment. [IIS and deployment criteria](docs/api-foundation.md#iis-verification-and-deployment-acceptance)
+
 ### Hosted verification on develop — December 1, 2026
 
 - [PR #71](https://github.com/yojana-hawaii/ai-user-onboarding/pull/71) was squash-merged into `develop` at `cf7ed0f`. Both hosted jobs passed on that exact commit, including the native SQL security and disposable database tests without Docker. [Manually triggered hosted run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46763566220)
