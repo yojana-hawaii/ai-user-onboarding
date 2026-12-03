@@ -144,6 +144,10 @@ PR #80 clarified the IIS acceptance split and requirements for deferred sign-in 
 
 PR #81 was squash-merged into `develop` at `36bd9de`. The automatic push run passed both hosted jobs on that commit, including the native SQL security and disposable database tests without Docker. [PR #81](https://github.com/yojana-hawaii/ai-user-onboarding/pull/81) · [Hosted run 47058649681](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47058649681)
 
+### PR #82 hosted verification
+
+PR #82 was squash-merged into `develop` at `2da1556`. The automatic push run passed both hosted jobs on that commit, including the native SQL security and disposable database tests without Docker. [PR #82](https://github.com/yojana-hawaii/ai-user-onboarding/pull/82) · [Hosted run 47061675365](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47061675365)
+
 ### Okta/session security verification — November 9, 2026
 
 The complete `./scripts/verify-security.ps1` suite passed locally, including working-tree/fetched-history secret scans (11 commits), transitive NuGet auditing and scans of all four built development images:
