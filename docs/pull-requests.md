@@ -78,6 +78,10 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 - PR #90 added the PR #88 entry to this log and was squash-merged into `develop` at `e98787a`. The automatic hosted push run on that exact commit passed **Build, test and format** and **Security checks**. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, each with zero skips. [PR #90](https://github.com/yojana-hawaii/ai-user-onboarding/pull/90) · [Hosted run 47246521012](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47246521012)
 
+### PR #91 hosted verification — December 3, 2026
+
+- PR #91 added the PR #90 entry to this log and was squash-merged into `develop` at `f3559be`. The automatic hosted push run on that commit passed **Build, test and format** and **Security checks**. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, each with zero skips. [PR #91](https://github.com/yojana-hawaii/ai-user-onboarding/pull/91) · [Hosted run 47250234370](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47250234370)
+
 ### Hosted baseline — November 8, 2026
 
 The November 8, 2026 hosted baseline was verified in Pacific/Honolulu time.
