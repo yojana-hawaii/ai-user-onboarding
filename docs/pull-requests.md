@@ -61,6 +61,12 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 - PR #84 updated `angular-eslint` to 22.8.0 and was squash-merged into `develop` at `a6b30b8`. The automatic push run passed **Build, test and format** and **Security checks** on the merged commit. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed, with zero skips. [PR #84](https://github.com/yojana-hawaii/ai-user-onboarding/pull/84) · [Hosted run 47073943729](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47073943729)
 
+### PR #86 lint dependency update — December 3, 2026
+
+- PR #86 brought ESLint 10.16.0 and TypeScript ESLint 8.74.0 from PR #70 onto the native `develop` baseline. The regenerated lockfile retained `cross-spawn` 7.1.2, `minimatch` 11.0.8, and the patched `picomatch`. [Source PR #70](https://github.com/yojana-hawaii/ai-user-onboarding/pull/70) · [PR #86](https://github.com/yojana-hawaii/ai-user-onboarding/pull/86)
+- The native security and functional gates passed locally, including 39 browser tests across Chromium, Firefox, and WebKit. Both hosted jobs passed on the draft head `8dd3275`. [PR run 47204944604](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47204944604)
+- PR #86 was marked ready and squash-merged into `develop` at `0351ed1cfa2d498f1dead88b940327e87e971fe5` (`0351ed1`). Both jobs passed on the automatic push run. The hosted logs confirmed both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, with zero skips. [Develop run 47207012076](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47207012076)
+
 ### Hosted baseline — November 8, 2026
 
 The November 8, 2026 hosted baseline was verified in Pacific/Honolulu time.
