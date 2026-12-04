@@ -10,6 +10,9 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - The change targets `develop` and affects Markdown only. All 104 local Markdown links resolve, whitespace checks passed, and the three development records no longer reference retired tooling.
 - The native security gate passed. Gitleaks found no leaks in the source or 139 local history commits, NuGet restore reported no advisories, npm reported zero vulnerabilities, and all 10 installed-copy checks passed.
 - Opened against `develop` on December 3, 2026. [PR #87](https://github.com/yojana-hawaii/ai-user-onboarding/pull/87)
+- **PR CI.** Build, test and format and Security checks passed on head `7a55c1424dd4001f8d40f41e55628f37c0936cf5`. The native SQL encryption and disposable migration step also passed. [PR workflow run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47209309726)
+- **Merge.** PR #87 was squash-merged into `develop` on December 3, 2026 at 2:37 p.m. HST. The merge commit has the same tree as the tested PR head. [Merge commit f7efc9e](https://github.com/yojana-hawaii/ai-user-onboarding/commit/f7efc9e735f193bd9d6aeeb13bedc8611b83bef9)
+- **Develop CI.** The automatic push run and the manually dispatched run both passed Build, test and format and Security checks on `f7efc9e735f193bd9d6aeeb13bedc8611b83bef9`. The manual run was dispatched before the automatic run appeared. [Automatic push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47237930826) · [Manual run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47237867558)
 
 ### Local SQLEXPRESS and IIS verification — December 1, 2026
 
