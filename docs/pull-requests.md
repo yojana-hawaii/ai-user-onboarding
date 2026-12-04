@@ -70,6 +70,10 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - The native security and functional gates passed locally, including 39 browser tests across Chromium, Firefox, and WebKit. Both hosted jobs passed on the draft head `8dd3275`. [PR run 47204944604](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47204944604)
 - PR #86 was marked ready and squash-merged into `develop` at `0351ed1cfa2d498f1dead88b940327e87e971fe5` (`0351ed1`). Both jobs passed on the automatic push run. The hosted logs confirmed both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, with zero skips. [Develop run 47207012076](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47207012076)
 
+### PR #88 hosted verification — December 3, 2026
+
+- PR #88 added the PR #86 entry to this log and was squash-merged into `develop` at `2ab4ec2`. The manually triggered hosted run on that exact commit passed **Build, test and format** and **Security checks**. Both `test-dev-sql-security.ps1` and `test-dev-database.ps1` passed without Docker, each with zero skips. [PR #88](https://github.com/yojana-hawaii/ai-user-onboarding/pull/88) · [Hosted run 47240110309](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47240110309)
+
 ### Hosted baseline — November 8, 2026
 
 The November 8, 2026 hosted baseline was verified in Pacific/Honolulu time.
