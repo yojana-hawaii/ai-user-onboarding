@@ -14,6 +14,17 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - **Merge.** PR #87 was squash-merged into `develop` on December 3, 2026 at 2:37 p.m. HST. The merge commit has the same tree as the tested PR head. [Merge commit f7efc9e](https://github.com/yojana-hawaii/ai-user-onboarding/commit/f7efc9e735f193bd9d6aeeb13bedc8611b83bef9)
 - **Develop CI.** The automatic push run and the manually dispatched run both passed Build, test and format and Security checks on `f7efc9e735f193bd9d6aeeb13bedc8611b83bef9`. The manual run was dispatched before the automatic run appeared. [Automatic push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47237930826) · [Manual run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47237867558)
 
+### PR #89 hosted verification — December 3, 2026
+
+- PR #89 added the PR #87 merge and CI record. After it was squash-merged, the automatic `develop` push workflow passed **Build, test and format** and **Security checks** on merge commit `115e71204e88e9fd8eefb7c3f548ffbb8a9897ee`. The native SQL encryption and disposable migration step passed. [PR #89](https://github.com/yojana-hawaii/ai-user-onboarding/pull/89) · [Develop workflow run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47242900506)
+
+### Project progress documentation — December 3, 2026
+
+- The Windows setup guide explains how to configure and check SQL readiness. The agent guide records the protected develop checks, verified local Okta setup, and remaining acceptance work.
+- This log records PR #89’s hosted result, including the native SQL step. The corresponding repository and CI progress notes are in their WBS pages.
+- The local security gate passed. Gitleaks found no leaks in the worktree or 151 local commits, the NuGet audit reported no advisories, and npm reported zero vulnerabilities. All 10 installed-copy checks, 57 local Markdown links, and whitespace checks passed.
+- Opened against `develop` on December 3, 2026. [PR #93](https://github.com/yojana-hawaii/ai-user-onboarding/pull/93)
+
 ### Local SQLEXPRESS and IIS verification — December 1, 2026
 
 - After restart, SQL Server 2022 Express (`.\SQLEXPRESS`) had Force Encryption and mixed-mode authentication active. The certificate-pinned connection worked on `127.0.0.1:1433`, and `sa` remained disabled.

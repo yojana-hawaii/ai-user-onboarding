@@ -24,7 +24,7 @@ From the repository root, start each service in its own PowerShell 7 terminal:
 
 Open `https://localhost:4200`. Angular forwards `/api/**` to `https://localhost:5081` and verifies the API certificate and hostname. Check `https://localhost:4200/api/health/live` to verify the proxy. Use Ctrl+C in each terminal to stop the services.
 
-Follow [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer) to provision a connection or move a database. Without SQL configuration, liveness remains available and readiness returns 503. For same-origin Windows hosting, see [the IIS setup](docs/windows-11-iis-verification.md).
+For SQL-backed development, point `Database__ConnectionStringFile` to the absolute path of a protected runtime connection file in the API terminal before starting the service. Check `https://localhost:4200/api/health/ready` for HTTP 200 after configuring SQL. Without SQL configuration, liveness remains available and readiness returns 503. [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer) · [Same-origin IIS setup](docs/windows-11-iis-verification.md)
 
 ## Certificate maintenance
 
