@@ -24,6 +24,10 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - This log records PR #89’s hosted result, including the native SQL step. The corresponding repository and CI progress notes are in their WBS pages.
 - The local security gate passed. Gitleaks found no leaks in the worktree or 151 local commits, the NuGet audit reported no advisories, and npm reported zero vulnerabilities. All 10 installed-copy checks, 57 local Markdown links, and whitespace checks passed.
 - Opened against `develop` on December 3, 2026. [PR #93](https://github.com/yojana-hawaii/ai-user-onboarding/pull/93)
+- **PR CI.** Build, test and format and Security checks passed on head `c7975a72895a05dc9e757b5d1dfec59fecd005a6`. The native SQL encryption and disposable migration step passed. [PR workflow run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47284810209)
+- **Merge.** PR #93 was squash-merged into `develop` on December 3, 2026. The merged tree matched the tested PR head. [Merge commit f76e53c](https://github.com/yojana-hawaii/ai-user-onboarding/commit/f76e53c74a2eeaf96011f214857e8130fbe9d5f4)
+- **Develop CI.** The automatic push run passed Build, test and format and Security checks on the merge commit. The native SQL encryption and disposable migration step passed. [Develop workflow run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47286540885)
+- The documentation follow-up passed the native security gate and Markdown checks. The gate found no source or history leaks, no NuGet advisories, and zero npm vulnerabilities. All 10 npm regression checks and 38 local Markdown links passed.
 
 ### Local SQLEXPRESS and IIS verification — December 1, 2026
 
