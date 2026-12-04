@@ -23,6 +23,7 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - The Windows setup guide explains how to configure and check SQL readiness. The agent guide records the protected develop checks, verified local Okta setup, and remaining acceptance work.
 - This log records PR #89’s hosted result, including the native SQL step. The corresponding repository and CI progress notes are in their WBS pages.
 - The local security gate passed. Gitleaks found no leaks in the worktree or 151 local commits, the NuGet audit reported no advisories, and npm reported zero vulnerabilities. All 10 installed-copy checks, 57 local Markdown links, and whitespace checks passed.
+- Opened against `develop` on December 3, 2026. [PR #93](https://github.com/yojana-hawaii/ai-user-onboarding/pull/93)
 
 ### Local SQLEXPRESS and IIS verification — December 1, 2026
 
