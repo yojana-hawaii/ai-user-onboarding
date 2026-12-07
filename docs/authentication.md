@@ -14,17 +14,28 @@ Future Entra ID and Auth0 connections must validate a trusted issuer, enforce MF
 
 1. An Okta administrator creates an **OIDC Web Application** using authorization code flow and a client secret. Assign only intended users. Configure its application sign-in policy to **require MFA**; do not create a password-only policy exception. MFA enforcement is an Okta policy requirement and must be verified in that tenant before release.
 2. Register exactly `https://localhost:4200/api/auth/callback` as sign-in redirect URI and `https://localhost:4200/api/auth/signed-out` as sign-out redirect URI. These are frontend-origin URLs: Angular proxies `/api/**` to the backend, including callbacks. Use the deployment's HTTPS origin in other environments.
-3. Set these environment variables in the native API process or IIS application configuration. Use the exact issuer from trusted Okta metadata, the application client ID, and the deployed frontend origin. Keep the client secret in the ACL-protected, ignored `.secrets/okta-client-secret` file. Give only the API identity access to that file.
+3. For native Development, store `Okta:ClientSecret` in the DaHub API project’s .NET User Secrets. To use an existing ignored development credential file, run the following from the repository root. The credential is passed through standard input.
+
+   ```powershell
+   $secret = (Get-Content -Raw -LiteralPath '.secrets/okta-client-secret').Trim()
+   try {
+       @{ 'Okta:ClientSecret' = $secret } | ConvertTo-Json -Compress |
+           dotnet user-secrets set --project src/DaHub.API/DaHub.API.csproj
+   } finally {
+       Remove-Variable secret
+   }
+   ```
+
+   Set the non-secret settings below in the native API process. Use the exact issuer from trusted Okta metadata, the application client ID, and the registered frontend origin. Clear any `Okta__ClientSecretFile` or `Okta__ClientSecret` override from that native process so User Secrets is the sole credential source.
 
    ```text
    Okta__Enabled=true
    Okta__Issuer=<verified issuer>
    Okta__ClientId=<application client ID>
    Okta__PublicOrigin=https://localhost:4200
-   Okta__ClientSecretFile=<absolute path to protected client secret>
    ```
 
-   For the localhost IIS site, set the public origin to `https://localhost` and register `https://localhost/api/auth/callback` and `https://localhost/api/auth/signed-out` in Okta.
+   For the localhost IIS site, set the public origin to `https://localhost` and register `https://localhost/api/auth/callback` and `https://localhost/api/auth/signed-out` in Okta. IIS can supply its credential through `Okta__ClientSecretFile` pointing to an ignored, ACL-protected file readable by the API identity.
 4. Enroll the independently verified issuer and subject through the controlled bootstrap or authorized enrollment process below.
 5. After HTTPS and database setup, use the native startup commands in [the README](../README.md#first-setup-and-daily-startup) or start the IIS site. Unconfigured login returns 503. Enabling sign-in with missing secrets or invalid settings fails startup. Set `AllowedHosts` to the deployment hostname and keep the API and frontend on the same HTTPS origin.
 
