@@ -76,6 +76,7 @@ describe('Application shell', () => {
         'Audit',
         'Administration',
         'Organization seed data',
+        'Reference data',
       ],
     ],
     ['Compliance', ['audit.search', 'audit.export'], ['Audit']],

@@ -52,6 +52,7 @@ GitHub Actions runs these native scripts. The security job provisions a disposab
 
 - Set up development sign-in, MFA, first-admin bootstrap and authorized identity enrollment. DaHub uses direct Okta OIDC with a server-side session store for a single API instance. [Authentication and local permissions](docs/authentication.md)
 - Prepare a private organization catalog using the [synthetic seed package](examples/organization-seeds.example.json). In Administration, preview and apply the package with an account that has both `templates.manage` and `users.manage`. [Organization seed upload](docs/open-source.md)
+- Maintain locations, departments, job titles and specialties in Administration > Reference data with an account that has `templates.manage`. Entries are deactivated rather than deleted, inactive entries stay on existing records, and catalog keys (site code, department name, job title and specialty name) stay unique across active and inactive rows. Every change writes an audit record with the acting user.
 - Start the optional worker against a configured development database after applying the required migrations, including `MockProvisioningActions`. Notification delivery defaults to mock transport. [Background worker](docs/background-worker.md) · [Notification configuration](docs/notifications.md)
 - Configure logging, dependency health and HTTPS for your hosting environment. [API configuration](docs/api-foundation.md) · [Windows IIS setup](docs/windows-11-iis-verification.md)
 

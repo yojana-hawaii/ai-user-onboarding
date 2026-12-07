@@ -20,6 +20,7 @@ export const workflows = {
     label: 'Organization seed data',
     permissions: ['templates.manage', 'users.manage'],
   },
+  'admin/reference-data': { label: 'Reference data', permissions: ['templates.manage'] },
 };
 
 export function hasPermissions(session: AppSession, required: readonly string[]) {

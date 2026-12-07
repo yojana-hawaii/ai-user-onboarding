@@ -64,6 +64,14 @@ export const routes: Routes = [
           import('./organization-seeds').then((module) => module.OrganizationSeeds),
       },
       {
+        path: 'admin/reference-data',
+        title: 'Reference data | DaHub',
+        canActivate: [permissionGuard],
+        runGuardsAndResolvers: 'always',
+        data: workflows['admin/reference-data'],
+        loadComponent: () => import('./reference-data').then((module) => module.ReferenceData),
+      },
+      {
         path: 'admin',
         pathMatch: 'full',
         canMatch: [featurePermissionGuard],
