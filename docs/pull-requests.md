@@ -4,6 +4,12 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Okta evidence and native User Secrets — December 6, 2026
+
+- AGENTS.md records the December 3–4 live Okta checks for logout, idle reauthentication, MFA denial and the internal IIS hostname, plus the native Development credential and readiness results. The authentication guide makes .NET User Secrets the native Development source for the Okta client secret and keeps the protected secret file for IIS. The API secrets guidance links to it.
+- The change targets `develop` and affects Markdown only. Whitespace checks passed and the referenced project path exists. No application code, configuration or Okta tenant setting changed.
+- Gitleaks was not installed on the preparing workstation, so `./scripts/verify-security.ps1` was not run locally. Hosted **Build, test and format** and **Security checks** on the PR head are the verification for this change.
+
 ### Microsoft.NET.Test.Sdk 18.11.0 on develop — December 7, 2026
 
 - Applies the bump from closed Dependabot [PR #13](https://github.com/yojana-hawaii/ai-user-onboarding/pull/13), which targeted `main`, to `develop`. Both test projects move from Microsoft.NET.Test.Sdk 18.0.0 to 18.11.0. No application code changed.
