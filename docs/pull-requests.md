@@ -4,6 +4,11 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Microsoft.NET.Test.Sdk 18.11.0 on develop — December 7, 2026
+
+- Applies the bump from closed Dependabot [PR #13](https://github.com/yojana-hawaii/ai-user-onboarding/pull/13), which targeted `main`, to `develop`. Both test projects move from Microsoft.NET.Test.Sdk 18.0.0 to 18.11.0. No application code changed.
+- The change was prepared in a cloud session without the .NET SDK or PowerShell, so `./scripts/verify.ps1` and `./scripts/verify-security.ps1` were not run locally. Hosted **Build, test and format** and **Security checks** on the PR head are the verification for this change.
+
 ### Documentation cleanup — December 3, 2026
 
 - The README explains project setup and use, AGENTS.md holds agent guidance and current status, and this file collects PR and CI evidence. Update the development guides for native Windows and retain dated verification results.
