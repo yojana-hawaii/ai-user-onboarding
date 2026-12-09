@@ -4,11 +4,15 @@ This procedure verifies DaHub on native Windows 11 IIS. The local deployment use
 
 ## Prepare the local site
 
+`./scripts/publish-iis-site.ps1` automates steps 1–5 below (after `./scripts/setup-windows-host.ps1`); this section records what it must satisfy.
+
 1. In an elevated Windows session, enable IIS Web Server and its management
    console. Install the matching .NET 10 Hosting Bundle **after** IIS so the
    ASP.NET Core Module is registered. Use [Microsoft's IIS hosting guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/?view=aspnetcore-10.0).
    This is full IIS, not IIS Express. Do not enable Windows Authentication or
-   install an application-local-password path.
+   install an application-local-password path. `./scripts/setup-windows-host.ps1`
+   performs this step on Windows 11, Server 2022 or Server 2025, and also disables
+   server TLS 1.0 and 1.1. [Set up Sprint 1 on a new machine](../README.md#set-up-sprint-1-on-a-new-machine)
 2. Select a dedicated local test hostname. Inspect existing port 80/443 bindings
    before adding a site; do not replace an existing site or expose the site to
    the public network. Keep host firewall access limited to the test client.

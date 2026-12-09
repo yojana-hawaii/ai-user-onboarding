@@ -4,6 +4,23 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Sprint 1 setup from a new machine — December 9, 2026
+
+- The README adds a 10-step guide for rebuilding Sprint 1 on Windows 11, Windows Server 2022 (baseline) or Windows Server 2025 (evaluated). New organization-neutral scripts replace private local helpers:
+  - `check-prerequisites.ps1` (read-only checks);
+  - `setup-windows-host.ps1` (IIS, the Hosting Bundle, URL Rewrite, TLS 1.0/1.1 and the firewall);
+  - `setup-sql-server.ps1` with the `sql/DaHubSql.cs` helper (loopback TCP, pinned certificate, forced encryption, `sa` disabled, migrations and a restricted runtime grant);
+  - `configure-dev-settings.ps1` (User Secrets);
+  - `publish-iis-site.ps1` (same-origin IIS site with optional Okta);
+  - `bootstrap-first-admin.ps1`.
+- The scripts read private values only from the ignored `.env` and `.secrets/`, and write no passwords. Windows authentication and the pinned certificate secure SQL access. `.env.example` lists the new placeholder settings.
+- **Local checks.** All scripts parse, and the helper builds with warnings as errors. NuGet audit required the same `System.Security.Cryptography.Pkcs` 10.0.14 pin as the app. All edited documentation links resolve, and whitespace checks passed. A pattern scan of the changed files found no private hostnames, identities or keys.
+- **Elevated Windows 11 run** (build 26300, SQL Server 2022 Express):
+  - The host, SQL and IIS previews (`-WhatIf`) found nothing unexpected.
+  - On a disposable database, these passed: preparation (twice), migrations, the restricted runtime grant (twice), rejection of an invalid account, and first-admin bootstrap with a synthetic identity. The bootstrap checks covered wrong-issuer rejection, success, retirement and verification.
+  - The database and the test-created login were removed.
+- **Not run.** The real IIS publish was not run, to avoid changing the existing local site. `./scripts/verify-security.ps1` was not run because Gitleaks is not installed on this machine. `./scripts/verify.ps1` was not run, because no application code or build input changed. Hosted **Build, test and format** and **Security checks** on the PR head are the gate for this change.
+
 ### Microsoft.NET.Test.Sdk 18.11.0 on develop — December 7, 2026
 
 - Applies the bump from closed Dependabot [PR #13](https://github.com/yojana-hawaii/ai-user-onboarding/pull/13), which targeted `main`, to `develop`. Both test projects move from Microsoft.NET.Test.Sdk 18.0.0 to 18.11.0. No application code changed.

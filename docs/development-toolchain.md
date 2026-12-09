@@ -4,7 +4,7 @@ DaHub runs directly on Windows for local development. The deployment baseline is
 
 ## Native Windows setup
 
-1. Install Git, PowerShell 7.3 or newer, the .NET 10 SDK, and Node.js 26.x with npm 11.x. The repository's [SDK configuration](../global.json) selects an installed .NET 10 feature band, and the [frontend lockfile](../src/dahub-web/package-lock.json) pins frontend and browser-test dependencies.
+1. Install Git, PowerShell 7.3 or newer, the .NET 10 SDK, and Node.js 26.x with npm 11.x. The repository's [SDK configuration](../global.json) selects an installed .NET 10 feature band, and the [frontend lockfile](../src/dahub-web/package-lock.json) pins frontend and browser-test dependencies. Run `./scripts/check-prerequisites.ps1` to confirm the installed versions. [Set up Sprint 1 on a new machine](../README.md#set-up-sprint-1-on-a-new-machine)
 2. From the repository root, run `./scripts/setup-dev-https.ps1 -Trust` and `npm.cmd --prefix src/dahub-web ci`. [Windows startup instructions](../README.md#first-setup-and-daily-startup)
 3. Start the API with `./scripts/start-local.ps1 -Service Api` and the frontend in a second PowerShell terminal with `./scripts/start-local.ps1 -Service Web`. Open [DaHub](https://localhost:4200). The Angular proxy forwards `/api/**` to `https://localhost:5081` with certificate and hostname verification.
 4. Configure a SQL Server 2022 development instance for encrypted connections and point the API to a protected runtime connection file. [Windows SQL setup and data transfer](database-foundation.md#windows-sql-setup-and-data-transfer)
