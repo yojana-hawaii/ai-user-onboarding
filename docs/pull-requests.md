@@ -9,6 +9,7 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - AGENTS.md records the December 3–4 live Okta checks for logout, idle reauthentication, MFA denial and the internal IIS hostname, plus the native Development credential and readiness results. The authentication guide makes .NET User Secrets the native Development source for the Okta client secret and keeps the protected secret file for IIS. The API secrets guidance links to it.
 - The change targets `develop` and affects Markdown only. Whitespace checks passed and the referenced project path exists. No application code, configuration or Okta tenant setting changed.
 - Gitleaks was not installed on the preparing workstation, so `./scripts/verify-security.ps1` was not run locally. Hosted **Build, test and format** and **Security checks** on the PR head are the verification for this change.
+- December 9 review follow-up for PR #98. The native User Secrets instructions remove the persisted file setting after saving the inline secret. The documented commands passed migration, rerun, and empty-source checks using an isolated store with synthetic inputs. The project status records the December 8 Windows 11 IIS and live Okta acceptance at develop `35f8252`, with the earlier accepted idle-expiry run and the open Server 2022 deployment checks recorded separately.
 
 ### Microsoft.NET.Test.Sdk 18.11.0 on develop — December 7, 2026
 

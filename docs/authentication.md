@@ -17,16 +17,21 @@ Future Entra ID and Auth0 connections must validate a trusted issuer, enforce MF
 3. For native Development, store `Okta:ClientSecret` in the DaHub API project’s .NET User Secrets. To use an existing ignored development credential file, run the following from the repository root. The credential is passed through standard input.
 
    ```powershell
-   $secret = (Get-Content -Raw -LiteralPath '.secrets/okta-client-secret').Trim()
+   $project = 'src/DaHub.API/DaHub.API.csproj'
+   $secret = (Get-Content -Raw -LiteralPath '.secrets/okta-client-secret' -ErrorAction Stop).Trim()
    try {
+       if (-not $secret) { throw 'The Okta client secret file is empty.' }
        @{ 'Okta:ClientSecret' = $secret } | ConvertTo-Json -Compress |
-           dotnet user-secrets set --project src/DaHub.API/DaHub.API.csproj
+           dotnet user-secrets set --project $project
+       if ($LASTEXITCODE -ne 0) { throw 'Could not store the Okta client secret in User Secrets.' }
+       dotnet user-secrets remove 'Okta:ClientSecretFile' --project $project
+       if ($LASTEXITCODE -ne 0) { throw 'Could not remove the old Okta secret file setting from User Secrets.' }
    } finally {
        Remove-Variable secret
    }
    ```
 
-   Set the non-secret settings below in the native API process. Use the exact issuer from trusted Okta metadata, the application client ID, and the registered frontend origin. Clear any `Okta__ClientSecretFile` or `Okta__ClientSecret` override from that native process so User Secrets is the sole credential source.
+   The command removes the old file setting from the API project's User Secrets. Set the non-secret settings below in the native API process. Use the exact issuer from trusted Okta metadata, the application client ID, and the registered frontend origin. Clear any `Okta__ClientSecretFile` or `Okta__ClientSecret` override from that native process so User Secrets is the sole credential source.
 
    ```text
    Okta__Enabled=true
