@@ -26,7 +26,7 @@ Future Entra ID and Auth0 connections must validate a trusted issuer, enforce MF
 
    For the localhost IIS site, set the public origin to `https://localhost` and register `https://localhost/api/auth/callback` and `https://localhost/api/auth/signed-out` in Okta.
 4. Enroll the independently verified issuer and subject through the controlled bootstrap or authorized enrollment process below.
-5. After HTTPS and database setup, use the native startup commands in [the README](../README.md#first-setup-and-daily-startup) or start the IIS site. Unconfigured login returns 503. Enabling sign-in with missing secrets or invalid settings fails startup. Set `AllowedHosts` to the deployment hostname and keep the API and frontend on the same HTTPS origin.
+5. After HTTPS and database setup, use the native startup commands in [the README](../README.md#daily-startup) or start the IIS site. Unconfigured login returns 503. Enabling sign-in with missing secrets or invalid settings fails startup. Set `AllowedHosts` to the deployment hostname and keep the API and frontend on the same HTTPS origin.
 
 ## Session and CSRF boundaries
 
@@ -47,7 +47,7 @@ Before release, an administrator must validate a permitted MFA sign-in and denie
 
 Framework reference: [ASP.NET Core OIDC web authentication](https://learn.microsoft.com/aspnet/core/security/authentication/configure-oidc-web-authentication). The implementation retains the framework's state, nonce and token validation rather than implementing a custom OAuth protocol.
 
-## Controlled bootstrap and authorized enrollment — WBS 1.3.4
+## Controlled bootstrap and authorized enrollment
 
 `scripts/bootstrap-admin.sql` is a deployment-only, parameterized SQL batch. It is never called by the API, sign-in flow or organization importer. A deployment operator must independently verify the intended person's exact Okta subject and the configured trusted issuer, obtain environment-specific setup authorization, and retain an approved verification reference. An email/UPN lookup or a provider group is not that verification. The batch does not contact Okta or validate MFA.
 
@@ -67,7 +67,7 @@ Subsequent operations require the local `users.manage` permission, a current acc
 
 Verification references attest an administrator's independent review; these APIs do not perform provider-directory identity proofing. Concurrent collisions or stale authority fail closed; SQL deadlocks return 409 for review/retry, with no partial enrollment. A failed audit prevents committing the identity or employee-link change. Enrollment/role-management UI remains WBS 5.6 work. Failed protocol/identity sign-ins append `LoginFailed` with anonymous attribution and a fixed `ProtocolRejected` or `IdentityNotEnrolled` category; no raw subject, email, exception, token or protocol response is retained. Audit-storage failures deny sign-in.
 
-## Local RBAC — WBS 1.4
+## Local RBAC
 
 Login resolves a DISTINCT union through active `AppUsers`, `AppUserRoles`, active `AppRoles`, `AppRolePermissions` and active `AppPermissions`, keyed only by `AppUsers.Id`. The permission claims live in the existing server-side ticket. Requests use that cached union after validating the current account, identity link and authorization version; unchanged versions do not repeat the role-table join. A changed version reloads permissions without another Okta login and performs a second account/link/version check before accepting the refreshed claims. Refresh preserves the existing authentication properties, ID token for logout, idle timeout and logout replay boundary; it creates no new Login audit event or LastLoginAt update. The session response exposes permission names for presentation, never provider credentials or tokens.
 

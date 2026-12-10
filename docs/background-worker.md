@@ -1,4 +1,4 @@
-# Core background worker — WBS 1.7
+# Core background worker
 
 The worker runs in a separate process using the .NET 10 backend entry point. It does not start HTTP endpoints, OIDC middleware or session services. It registers the core NotificationRetry handler with Mock delivery by default; lifecycle handlers belong to later approval, provisioning and scheduling tasks. See [notification configuration and evidence](notifications.md). All eight schema job types are supported by the dispatcher; a missing, unknown or multiply registered handler fails visibly with `HandlerUnavailable`. The helpdesk choice remains deferred.
 
@@ -20,7 +20,7 @@ Handlers have a two-minute execution deadline and must cooperate with cancellati
 
 Terminal failures emit structured Critical IT-attention events with job ID and attempt number. Recovery emits an aggregate count. With [worker failure destinations configured](notifications.md#worker-failure-alerts), a terminal failure, exhausted retry or abandoned claim commits its outcome, attempt evidence and IT notification jobs in one SQL transaction. The claim fence prevents a late completion from generating a duplicate alert. The notification worker handles delivery separately. Monitor critical events and the durable failure backlog, including unsuccessful notification jobs. Handler diagnostic codes are allowlisted.
 
-## Handler execution contract — WBS 1.7.3
+## Handler execution contract
 
 Persist a `JobExecutionIdentity` in the job payload: stable ActionKey, RequestId, immutable Revision, EmploymentPeriodId and approved UTC end time for scheduled/expiry work. An action key identifies the logical side effect, survives retries/replacement jobs and must distinguish different steps, revisions and employment periods. Enqueue within the same transaction as the authoritative workflow mutation. Do not put secrets, patient PHI or raw provider responses in payloads or evidence.
 
@@ -28,7 +28,7 @@ Before each external side effect, the handler must use its `IJobExecutionAuthori
 
 Use `IJobResultReconciler` to inspect the external system by the same action key and stable external identifiers before retries. `JobExternalResult` distinguishes Absent, Confirmed and Uncertain and contains only an approved evidence reference and external ID. Confirmed results are reused; an uncertain result requires reconciliation rather than an automatic new write. Provider idempotency keys, durable per-action results and tests for timeout-after-success are mandatory when real handlers are introduced. These interfaces define the integration boundary; they do not implement lifecycle authorization or external reconciliation. No production side-effect handler is registered, and no live directory, license, mailbox or ticket operation was performed.
 
-## Mock provisioning boundary — WBS 1.7.2.2
+## Mock provisioning boundary
 
 `ProvisioningStepHandler` and `SqlProvisioningActions` provide a bounded Sprint 3 seam. Neither API nor WorkerHost registers the handler, its authority resolver or a provider. There is no provisioning endpoint, automatic activation, live adapter or provider credential. `IMockProvisioningProvider` supports only synthetic directory/helpdesk operations; the helpdesk vendor decision remains deferred. Missing handler registration still fails visibly.
 

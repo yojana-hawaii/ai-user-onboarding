@@ -4,7 +4,7 @@ DaHub is an employee lifecycle application for organizations that manage onboard
 
 ## Prerequisites
 
-Install Git, **PowerShell 7.3 or newer**, the **.NET 10 SDK** (`global.json`), and **Node.js 26.x with npm 11.x**. Use SQL Server 2022 for persistence and the native security checks. Windows Server 2022 and IIS remain the deployment baseline.
+Install Git, **PowerShell 7.3 or newer**, the **.NET 10 SDK** (`global.json`), and **Node.js 26.x with npm 11.x**. Use SQL Server 2022 for persistence and the native security checks. Development runs natively on Windows, Windows Server 2022 with IIS is the deployment baseline, and GitHub Actions runs the same verification scripts on Ubuntu.
 
 ## Set up DaHub on a new machine
 
@@ -138,7 +138,7 @@ Then, as your standard account, store the database and Okta settings in the API'
 
 ### 7. Start DaHub and bootstrap the first admin
 
-1. Start the services as described in [First setup and daily startup](#first-setup-and-daily-startup).
+1. Start the services as described in [Daily startup](#daily-startup).
 2. Check that `https://localhost:4200/api/health/ready` returns 200.
 3. Independently verify the first administrator's Okta subject. Save it with the issuer, display name and your verification reference in `.secrets/first-admin.json`. The fields are listed in `scripts/bootstrap-first-admin.ps1`.
 4. As a SQL sysadmin, run the bootstrap once, then delete the JSON file:
@@ -148,7 +148,7 @@ Then, as your standard account, store the database and Okta settings in the API'
    ```
 
    Bootstrap only works on an empty identity registry and then retires itself permanently. To check the result later without changing anything, run `./scripts/bootstrap-first-admin.ps1 -VerifyOnly`.
-5. Enroll later users through the authorized enrollment API. [Controlled bootstrap and enrollment](docs/authentication.md#controlled-bootstrap-and-authorized-enrollment--wbs-134)
+5. Enroll later users through the authorized enrollment API. [Controlled bootstrap and enrollment](docs/authentication.md#controlled-bootstrap-and-authorized-enrollment)
 
 ### 8. Local IIS site
 
@@ -173,7 +173,7 @@ The script does the following:
 - removes query strings, cookies and referrers from the site's IIS logs;
 - checks the 301 redirect and both health endpoints.
 
-`-HostName` defaults to `DAHUB_IIS_HOSTNAME` in `.env`, then to `localhost`. Then complete the HSTS and TLS checks in [Windows IIS verification](docs/windows-11-iis-verification.md).
+`-HostName` defaults to `DAHUB_IIS_HOSTNAME` in `.env`, then to `localhost`. Then complete the HSTS and TLS checks in [IIS deployment](docs/iis-deployment.md).
 
 ### 9. Worker and notifications
 
@@ -191,16 +191,9 @@ Start the worker against the migrated database with `dotnet run --project src/Da
 
 Passing local and mock checks doesn't show that a hosted, live-provider or production setup works.
 
-## First setup and daily startup
+## Daily startup
 
-On a new Windows workstation, generate and trust a development certificate and install frontend dependencies from the lockfile:
-
-```powershell
-./scripts/setup-dev-https.ps1 -Trust
-npm.cmd --prefix src/dahub-web ci
-```
-
-From the repository root, start each service in its own PowerShell 7 terminal:
+After setup, start each service in its own PowerShell 7 terminal from the repository root:
 
 ```powershell
 ./scripts/start-local.ps1 -Service Api
@@ -209,16 +202,11 @@ From the repository root, start each service in its own PowerShell 7 terminal:
 
 Open `https://localhost:4200`. Angular forwards `/api/**` to `https://localhost:5081` and verifies the API certificate and hostname. Check `https://localhost:4200/api/health/live` to verify the proxy. Use Ctrl+C in each terminal to stop the services.
 
-For SQL-backed development, point `Database__ConnectionStringFile` to the absolute path of a protected runtime connection file in the API terminal before starting the service. Check `https://localhost:4200/api/health/ready` for HTTP 200 after configuring SQL. Without SQL configuration, liveness remains available and readiness returns 503. [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer) · [Same-origin IIS setup](docs/windows-11-iis-verification.md)
+For SQL-backed development, `./scripts/configure-dev-settings.ps1` points the API to the protected runtime connection file (step 6). Check `https://localhost:4200/api/health/ready` for HTTP 200 after configuring SQL. Without SQL configuration, liveness remains available and readiness returns 503. [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer) · [Same-origin IIS setup](docs/iis-deployment.md)
 
 ## Certificate maintenance
 
-```powershell
-./scripts/check-dev-https.ps1   # Check trust, key pairing and the 14-day renewal window
-./scripts/test-dev-https.ps1    # Windows-only isolated ownership and rollback tests
-```
-
-Stop the native API and frontend before running `./scripts/renew-dev-https.ps1` or `./scripts/remove-dev-https.ps1`. These commands only manage the Windows user's own DaHub development certificate. The 90-day certificate and key are stored in the ACL-protected, ignored `.certs` directory. Renewal stages replacements, preserves the old pair on failure, and removes obsolete trust and private keys. Restart the development services after renewal.
+The development certificate lasts 90 days and is stored in the ACL-protected, ignored `.certs` directory. Check it with `./scripts/check-dev-https.ps1`. Stop the API and frontend before renewing or removing it, then restart them. The [scripts index](scripts/README.md#maintain) lists the certificate scripts.
 
 ## Native verification and security checks
 
@@ -238,7 +226,7 @@ GitHub Actions runs these native scripts. The security job provisions a disposab
 - Set up development sign-in, MFA, first-admin bootstrap and authorized identity enrollment. DaHub uses direct Okta OIDC with a server-side session store for a single API instance. [Authentication and local permissions](docs/authentication.md)
 - Prepare a private organization catalog using the [synthetic seed package](examples/organization-seeds.example.json). In Administration, preview and apply the package with an account that has both `templates.manage` and `users.manage`. [Organization seed upload](docs/open-source.md)
 - Start the optional worker against a configured development database after applying the required migrations, including `MockProvisioningActions`. Notification delivery defaults to mock transport. [Background worker](docs/background-worker.md) · [Notification configuration](docs/notifications.md)
-- Configure logging, dependency health and HTTPS for your hosting environment. [API configuration](docs/api-foundation.md) · [Windows IIS setup](docs/windows-11-iis-verification.md)
+- Configure logging, dependency health and HTTPS for your hosting environment. [API configuration](docs/api-foundation.md) · [Windows IIS setup](docs/iis-deployment.md)
 
 ## Project layout
 

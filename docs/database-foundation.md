@@ -2,7 +2,7 @@
 
 The schema, including the WBS 1.7 mock provisioning extension, has 33 tables in the dahub_ita schema on SQL Server 2022. EF Core SQL Server is pinned to 10.0.14; the separately pinned dotnet-ef CLI is 11.0.0 and runs on the .NET 10 toolchain. InitialLookups creates four lookup tables; CompleteFirstReleaseSchema adds 27 tables, WorkerAttempts adds BackgroundJobAttempts and the four-attempt default, and MockProvisioningActions adds the durable per-step action table. Operational catalogs are loaded separately, not seeded by these public migrations. See background-worker.md for the execution contract and migration prerequisites. Assets remains deferred. Operational OU configuration and application workflows remain separate work.
 
-The model contains 321 columns across 33 tables after `MockProvisioningActions`, covering lookup data, additive access templates, employee profiles and primary assignments, account/employment history, local users and external identities, roles/permissions, dated delegations, requests and immutable revisions, approvals and urgent authorizations, provisioning steps/actions, audit records, helpdesk ticket records, background jobs, exports and notifications. The new action table adds 14 columns for immutable execution identity, ownership, one prerequisite and bounded result evidence; see [the mock integration boundary](background-worker.md#mock-provisioning-boundary--wbs-1722). No employee records, app users, identity links or user-role assignments are seeded. No business HTTP endpoints or external provisioning actions are introduced.
+The model contains 321 columns across 33 tables after `MockProvisioningActions`, covering lookup data, additive access templates, employee profiles and primary assignments, account/employment history, local users and external identities, roles/permissions, dated delegations, requests and immutable revisions, approvals and urgent authorizations, provisioning steps/actions, audit records, helpdesk ticket records, background jobs, exports and notifications. The new action table adds 14 columns for immutable execution identity, ownership, one prerequisite and bounded result evidence; see [the mock integration boundary](background-worker.md#mock-provisioning-boundary). No employee records, app users, identity links or user-role assignments are seeded. No business HTTP endpoints or external provisioning actions are introduced.
 
 ## Constraints and catalog data
 
@@ -15,7 +15,7 @@ The model contains 321 columns across 33 tables after `MockProvisioningActions`,
 - Seeds define seven roles, 19 permissions and the 39 documented role-permission grants. The WBS row mentioning 16 permissions is historical; the current v4.6 permission list and matrix govern. UrgentOperator grants only provisioning.urgent; no base role receives it, and approvals.bypass is absent.
 - Organization locations are no longer inserted by public migrations. Existing installed lookup IDs and edits remain untouched. Load approved locations, departments/OU paths, job titles, specialties and access templates through the explicit [organization seed upload](open-source.md); operational confirmation remains required. SQL tests create synthetic catalogs explicitly.
 
-## Verified-worker profile guard — WBS 1.2.2.3
+## Verified-worker profile guard
 
 `EmployeeProfile.ValidateVerified` requires nonblank legal names, username and email; FT/PT/Contractor/Volunteer/Student/Temporary; a start date; an optional end date no earlier than the start; and HR verification evidence. A null manager with the HR attestation represents the explicitly confirmed no-manager case. A selected manager must exist (SQL FK) and cannot be the worker. Exactly one primary department, location and job title is required. Specialties are optional, with exactly one primary when selected. No end date is mandatory for a particular worker type.
 
@@ -67,7 +67,7 @@ Down removes runtime-role memberships and the role, then drops the 27 new tables
 
 The SQL integration test upgrades a populated lookup baseline, validates every table/column, primary key, specified index, trusted check and FK, exercises invalid worker/status/group/JSON/revision/date/identity/account/primary-assignment inputs, verifies the full access seed matrix, and tests actual runtime grants on all tables. It proves append-only insert/read and denied update/delete, read-only migration history, API readiness, partial rollback/data preservation, full rollback and reapplication. Ordinary verification skips this real-SQL test; test-dev-database.ps1 and security CI execute it. Test databases and logins use unique DaHub_Test_* / dahub_test_* names and are removed in finally.
 
-## Windows Server and SQL inventory — WBS 1.10.1
+## Windows Server and SQL inventory
 
 This read-only preflight can run before IIS setup. Use an approved Windows Server
 2022 and SQL Server 2022 test instance. Keep host names, service account names and

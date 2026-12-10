@@ -1,4 +1,4 @@
-# Core notification delivery — WBS 1.8
+# Core notification delivery
 
 `INotificationService.EnqueueAsync` persists a `NotificationRetry` job before any
 external send. The separate worker handles the initial attempt and up to three

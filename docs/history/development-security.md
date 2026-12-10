@@ -21,7 +21,7 @@ The local Windows SQL Server 2022 Express instance (`.\SQLEXPRESS`) restarted wi
 
 Both tests ran natively as a SQL administrator on local checkout `8f04ba5` plus the native changes. All test writes were confined to the disposable database. The existing DaHub database was untouched, and the [IIS readiness endpoint](https://localhost/api/health/ready) returned HTTP 200 Healthy after the restart and tests.
 
-The HTTP 200 readiness result covers local Windows 11 IIS and SQL connectivity. WBS 1.5.5.1 also requires a verified HTTP 80-to-HTTPS 443 redirect with path and query preserved, trusted hostname certificate validation, and no plaintext API responses. Local HSTS, TLS policy, and mixed-content checks belong to WBS 1.5.5. Windows Server 2022 deployment acceptance remains open under WBS 1.10.2. [Local verification procedure](../windows-11-iis-verification.md) · [Deployment criteria](../api-foundation.md#iis-verification-and-deployment-acceptance)
+The HTTP 200 readiness result covers local Windows 11 IIS and SQL connectivity. WBS 1.5.5.1 also requires a verified HTTP 80-to-HTTPS 443 redirect with path and query preserved, trusted hostname certificate validation, and no plaintext API responses. Local HSTS, TLS policy, and mixed-content checks belong to WBS 1.5.5. Windows Server 2022 deployment acceptance remains open under WBS 1.10.2. [Local verification procedure](../iis-deployment.md) · [Deployment criteria](../api-foundation.md#iis-verification-and-deployment-acceptance)
 
 ## PR #71 merge and hosted verification — December 1, 2026
 
@@ -304,7 +304,7 @@ integration acceptance. Notification acceptance never closes pending approvals o
 work and cannot delay access disabling. Uncertain external sends require reconciliation
 before manual replay; no external exactly-once guarantee is claimed.
 
-The next three sections record the November 2 development environment and repository safeguards. Use the [native development guide](../development-toolchain.md) for current setup.
+The next three sections record the November 2 development environment and repository safeguards. Use the [native development guide](development-toolchain.md) for current setup.
 
 ## Implemented controls
 
@@ -443,7 +443,7 @@ The guide was moved from ignored `requirements/agents.md` to root `AGENTS.md` at
 
 Implemented AUTH-03/SEC-07 local permission resolution and server-side session caching, permission attributes/dynamic policies, 401/403 ProblemDetails, Angular guards and filtered navigation. APR-01/APR-04/OFF-08 authority policies separately enforce own/backup delegation, current-revision urgent execution with both grants and a reason, and IT retention permission. All 19 seeded permission keys are exercised for all seven local roles through the real API cookie/authorization pipeline. Provider groups remain excluded; Admin has no wildcard, urgency or retention entitlement by default.
 
-Migration `InvalidateAuthorization` adds six transactional SQL triggers that increment affected users' versions for local authorization changes. EF uses the trigger-compatible SQL write path. Already cached grants are denied on the next protected request after a change; new sign-in is required. The permission join runs at login; subsequent requests retain the local account/link/version check. See [implementation and deployment details](../authentication.md#local-rbac--wbs-14).
+Migration `InvalidateAuthorization` adds six transactional SQL triggers that increment affected users' versions for local authorization changes. EF uses the trigger-compatible SQL write path. Already cached grants are denied on the next protected request after a change; new sign-in is required. The permission join runs at login; subsequent requests retain the local account/link/version check. See [implementation and deployment details](../authentication.md#local-rbac).
 
 The complete local `scripts/verify.ps1` gate passed: 8 unit tests, 52 credential-free integration/protocol tests, 12 frontend tests and all 6 Chromium/Firefox/WebKit smoke tests. One SQL-only test was intentionally skipped by that credential-free run and passed separately through `scripts/test-dev-database.ps1`. Backend line coverage: API 94.56%, Infrastructure 96.76%, Core 100%. Frontend statements/branches/functions/lines: 96.03%/92.95%/96.29%/95.58%. Release builds, analyzers, formatting, lint and all existing coverage gates passed. Browser smoke tests exercise the existing home/proxy scaffold; Angular router tests exercise RBAC route denial/allowance and navigation. Native Safari on macOS remains unverified.
 

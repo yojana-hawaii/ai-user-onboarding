@@ -1,6 +1,6 @@
-# Windows 11 IIS verification — WBS 1.5.5.1
+# IIS deployment
 
-This procedure verifies DaHub on native Windows 11 IIS. The local deployment uses a dedicated HTTPS site on loopback. IIS installation and site configuration require an elevated Windows session.
+This procedure publishes and verifies DaHub on IIS on Windows 11, Windows Server 2022 or Windows Server 2025. It was verified on a local Windows 11 site on loopback; Windows Server 2022 is the deployment baseline. IIS installation and site configuration require an elevated Windows session.
 
 ## Prepare the local site
 
