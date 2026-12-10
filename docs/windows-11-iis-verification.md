@@ -12,7 +12,7 @@ This procedure verifies DaHub on native Windows 11 IIS. The local deployment use
    This is full IIS, not IIS Express. Do not enable Windows Authentication or
    install an application-local-password path. `./scripts/setup-windows-host.ps1`
    performs this step on Windows 11, Server 2022 or Server 2025, and also disables
-   server TLS 1.0 and 1.1. [Set up Sprint 1 on a new machine](../README.md#set-up-sprint-1-on-a-new-machine)
+   server TLS 1.0 and 1.1. [Set up DaHub on a new machine](../README.md#set-up-dahub-on-a-new-machine)
 2. Select a dedicated local test hostname. Inspect existing port 80/443 bindings
    before adding a site; do not replace an existing site or expose the site to
    the public network. Keep host firewall access limited to the test client.

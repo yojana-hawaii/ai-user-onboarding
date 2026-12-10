@@ -6,9 +6,9 @@ DaHub is an employee lifecycle application for organizations that manage onboard
 
 Install Git, **PowerShell 7.3 or newer**, the **.NET 10 SDK** (`global.json`), and **Node.js 26.x with npm 11.x**. Use SQL Server 2022 for persistence and the native security checks. Windows Server 2022 and IIS remain the deployment baseline.
 
-## Set up Sprint 1 on a new machine
+## Set up DaHub on a new machine
 
-These steps rebuild the Sprint 1 foundation starting from a machine with no OS, no Okta application and no DaHub configuration. They follow the Sprint 101 groups in the project tracker. Supported hosts:
+These steps set up DaHub starting from a machine with no OS, no Okta application and no DaHub configuration. Supported hosts:
 
 - **Windows 11** Pro or Enterprise: the development machine.
 - **Windows Server 2022**: the deployment baseline.
@@ -27,7 +27,7 @@ Use synthetic data throughout. The scripts read private values (hostnames, Okta 
 | 7 | Start DaHub and bootstrap the first admin | `./scripts/start-local.ps1`, `./scripts/bootstrap-first-admin.ps1` |
 | 8 | Local IIS site | `./scripts/publish-iis-site.ps1` (elevated) |
 | 9 | Worker and notifications | [Background worker](docs/background-worker.md), [Notifications](docs/notifications.md) |
-| 10 | Verify and record acceptance | `./scripts/verify.ps1`, `./scripts/verify-security.ps1`, `./scripts/test-e2e.ps1` |
+| 10 | Verify the setup | `./scripts/verify.ps1`, `./scripts/verify-security.ps1`, `./scripts/test-e2e.ps1` |
 
 ### 1. Install and secure the OS
 
@@ -179,7 +179,7 @@ The script does the following:
 
 Start the worker against the migrated database with `dotnet run --project src/DaHub.API --launch-profile Development -- --worker`. Notifications use mock transport by default. [Background worker](docs/background-worker.md) · [Notifications](docs/notifications.md)
 
-### 10. Verify and record acceptance
+### 10. Verify the setup
 
 1. Run `./scripts/verify.ps1`, `./scripts/verify-security.ps1` and `./scripts/test-e2e.ps1`.
 2. Complete the live checks in [Verification and release checks](docs/authentication.md#verification-and-release-checks):
@@ -187,9 +187,9 @@ Start the worker against the migrated database with `dotnet run --project src/Da
    - unknown and revoked identities rejected;
    - logout, including logout during a provider outage;
    - a session expiring and returning to the original route.
-3. Record the commit, the evidence and each result in the matching tracker task.
+3. Note the commit you tested and the result of each check.
 
-Local and mock checks don't establish hosted, live-provider or production acceptance.
+Passing local and mock checks doesn't show that a hosted, live-provider or production setup works.
 
 ## First setup and daily startup
 

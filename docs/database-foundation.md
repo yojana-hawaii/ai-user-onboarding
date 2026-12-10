@@ -25,7 +25,7 @@ These gates protect tracked application writes. Raw SQL, `ExecuteUpdate` and `Ex
 
 ## Windows SQL setup and data transfer
 
-For a new database, `./scripts/setup-sql-server.ps1` (elevated) performs the instance hardening, migrations and runtime grant below and writes the connection files to `.secrets/sql/`. [Set up Sprint 1 on a new machine](../README.md#set-up-sprint-1-on-a-new-machine)
+For a new database, `./scripts/setup-sql-server.ps1` (elevated) performs the instance hardening, migrations and runtime grant below and writes the connection files to `.secrets/sql/`. [Set up DaHub on a new machine](../README.md#set-up-dahub-on-a-new-machine)
 
 The Windows API can connect directly to a local SQL Server 2022 Developer instance or an approved development instance. Configure SQL Server for encrypted connections. Use a trusted SQL certificate, with `TrustServerCertificate=true` reserved for a self-signed local development instance.
 
