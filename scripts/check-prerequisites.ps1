@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Read-only check of the Windows host and toolchain used for DaHub Sprint 1 setup.
+# Read-only check of the Windows host and toolchain used to set up DaHub.
 # Exits 1 when a required item fails. Changes nothing.
 param()
 
