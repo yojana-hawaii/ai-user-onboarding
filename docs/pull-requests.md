@@ -4,6 +4,11 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Aligned Angular, Prettier and EF Core updates — December 10, 2026
+
+- Applies the updates from [PR #100](https://github.com/yojana-hawaii/ai-user-onboarding/pull/100), [PR #101](https://github.com/yojana-hawaii/ai-user-onboarding/pull/101) and [PR #102](https://github.com/yojana-hawaii/ai-user-onboarding/pull/102) on the `develop` baseline. Angular framework and compiler packages move to 22.3.2, the matching Angular CLI and builder release is 22.3.1, and Prettier resolves to 3.10.2 in the regenerated lockfile.
+- EF Core SqlServer, Design and InMemory resolve at 10.0.15. Audited restore and the Release build passed. EF detected no pending model changes. Package auditing, peer resolution and coverage gates remain enabled.
+
 ### Microsoft.Bcl.Cryptography advisory — December 9, 2026
 
 - The develop push run for PR #98 merge `8483a67` passed Security checks and failed Build, test and format at NuGet restore with NU1903 for `Microsoft.Bcl.Cryptography` 10.0.2. [Develop push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/48516295879)
