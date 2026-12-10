@@ -4,6 +4,11 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Microsoft.Bcl.Cryptography advisory — December 9, 2026
+
+- The develop push run for PR #98 merge `8483a67` passed Security checks and failed Build, test and format at NuGet restore with NU1903 for `Microsoft.Bcl.Cryptography` 10.0.2. [Develop push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/48516295879)
+- The API explicitly references 10.0.16, the patched .NET 10 version for [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg). Audited restore resolved 10.0.16 in the API and integration test projects. NuGet audit and warnings-as-errors remain enabled.
+
 ### Okta evidence and native User Secrets — December 6, 2026
 
 - AGENTS.md records the December 3–4 live Okta checks for logout, idle reauthentication, MFA denial and the internal IIS hostname, plus the native Development credential and readiness results. The authentication guide makes .NET User Secrets the native Development source for the Okta client secret and keeps the protected secret file for IIS. The API secrets guidance links to it.
