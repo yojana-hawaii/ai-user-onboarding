@@ -1,6 +1,6 @@
 # Database schema and API persistence
 
-The schema, including the WBS 1.7 mock provisioning extension, has 33 tables in the dahub_ita schema on SQL Server 2022. EF Core SQL Server is pinned to 10.0.14; the separately pinned dotnet-ef CLI is 11.0.0 and runs on the .NET 10 toolchain. InitialLookups creates four lookup tables; CompleteFirstReleaseSchema adds 27 tables, WorkerAttempts adds BackgroundJobAttempts and the four-attempt default, and MockProvisioningActions adds the durable per-step action table. Operational catalogs are loaded separately, not seeded by these public migrations. See background-worker.md for the execution contract and migration prerequisites. Assets remains deferred. Operational OU configuration and application workflows remain separate work.
+The schema, including the mock provisioning extension, has 33 tables in the dahub_ita schema on SQL Server 2022. EF Core SQL Server is pinned to 10.0.14; the separately pinned dotnet-ef CLI is 11.0.0 and runs on the .NET 10 toolchain. InitialLookups creates four lookup tables; CompleteFirstReleaseSchema adds 27 tables, WorkerAttempts adds BackgroundJobAttempts and the four-attempt default, and MockProvisioningActions adds the durable per-step action table. Operational catalogs are loaded separately, not seeded by these public migrations. See background-worker.md for the execution contract and migration prerequisites. Assets remains deferred. Operational OU configuration and application workflows remain separate work.
 
 The model contains 321 columns across 33 tables after `MockProvisioningActions`, covering lookup data, additive access templates, employee profiles and primary assignments, account/employment history, local users and external identities, roles/permissions, dated delegations, requests and immutable revisions, approvals and urgent authorizations, provisioning steps/actions, audit records, helpdesk ticket records, background jobs, exports and notifications. The new action table adds 14 columns for immutable execution identity, ownership, one prerequisite and bounded result evidence; see [the mock integration boundary](background-worker.md#mock-provisioning-boundary). No employee records, app users, identity links or user-role assignments are seeded. No business HTTP endpoints or external provisioning actions are introduced.
 
@@ -12,7 +12,7 @@ The model contains 321 columns across 33 tables after `MockProvisioningActions`,
 - The four employee-assignment junctions have composite primary keys and filtered unique indexes permitting at most one primary assignment. The application persistence guard below enforces required primaries before HR verification and on subsequent profile/assignment writes.
 - Worker types, workflow states, delegation date ranges, positive revisions, JSON revision/action payloads and nonblank urgent reasons use CHECK constraints. Approval, execution and resolution states remain independent. Scheduling fields preserve datetime2 UTC instants.
 - Filtered unique indexes protect non-null historical AD and Entra identifiers while allowing unknown values during import.
-- Seeds define seven roles, 19 permissions and the 39 documented role-permission grants. The WBS row mentioning 16 permissions is historical; the current v4.6 permission list and matrix govern. UrgentOperator grants only provisioning.urgent; no base role receives it, and approvals.bypass is absent.
+- Seeds define seven roles, 19 permissions and the 39 documented role-permission grants. An earlier plan listed 16 permissions; the current permission list and matrix govern. UrgentOperator grants only provisioning.urgent; no base role receives it, and approvals.bypass is absent.
 - Organization locations are no longer inserted by public migrations. Existing installed lookup IDs and edits remain untouched. Load approved locations, departments/OU paths, job titles, specialties and access templates through the explicit [organization seed upload](open-source.md); operational confirmation remains required. SQL tests create synthetic catalogs explicitly.
 
 ## Verified-worker profile guard
@@ -89,7 +89,7 @@ certificate inventory in restricted deployment records.
    state 3 and a recent full backup encrypted with the approved certificate.
    Confirm backup scheduling and separate, recoverable custody of the backup and
    TDE certificates and private keys. Record evidence and any missing control.
-   The restore drill belongs to WBS 1.10.3. [TDE](https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption?view=sql-server-ver16)
+   Run a restore drill as part of deployment. [TDE](https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption?view=sql-server-ver16)
    [Backup encryption](https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/backup-encryption?view=sql-server-ver16)
 
 ```sql

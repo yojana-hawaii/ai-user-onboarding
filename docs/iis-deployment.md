@@ -53,15 +53,14 @@ with `includeSubDomains`, TLS 1.2 success and TLS 1.0/1.1 rejection at the actua
 IIS listener, and the published frontend with no mixed-content/certificate
 warnings. Use a controlled lab hostname whose subdomains are safe for HSTS.
 
-Keep local evidence in ignored tool output. Do not mark WBS 1.5.5.1 Completed
-until its own local criteria pass. Previous Linux/TestServer evidence remains
-useful implementation evidence but does not substitute for this IIS run.
+Keep local evidence in ignored tool output, never in tracked files. Treat the
+local site as verified only after every check above passes. Tests that use an
+in-memory test server do not substitute for this IIS run.
 
 ## Deployment handoff
 
-WBS 1.10.2 retains actual Server 2022 certificate/bindings, redirect/HSTS/TLS,
-same-origin frontend and certificate replacement/recovery checks, along with its
-existing web/worker restart and SQL-connectivity acceptance. It depends on 1.5.5
-and 1.10.1. Local Windows 11 verification does not close deployment or release
-acceptance. No production/provider action, schema change or migration is part of
-this documentation update.
+A Windows Server 2022 deployment repeats these checks on the real host:
+certificate and bindings, redirect, HSTS and TLS, same-origin frontend, and
+certificate replacement and recovery. It also confirms that the web app and
+worker restart cleanly and connect to SQL. A local Windows 11 run does not stand
+in for the deployment checks.
