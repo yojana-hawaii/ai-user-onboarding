@@ -46,4 +46,4 @@ The SQL harness explicitly creates replacement jobs to reconcile recovered actio
 
 ## Verification
 
-See the dated WBS 1.7 and 1.7.2.2 entries in `development-security.md` for checks actually executed. SQL probes use a disposable synthetic database, including concurrent claims, retry deadlines/exhaustion, retained attempts, abandoned-claim recovery and rejection of late completion. Credential-free tests do not validate SQL concurrency or live external idempotency. Migration generation alone is not deployment validation.
+See the dated WBS 1.7 and 1.7.2.2 entries in [`history/development-security.md`](history/development-security.md) for checks actually executed. SQL probes use a disposable synthetic database, including concurrent claims, retry deadlines/exhaustion, retained attempts, abandoned-claim recovery and rejection of late completion. Credential-free tests do not validate SQL concurrency or live external idempotency. Migration generation alone is not deployment validation.

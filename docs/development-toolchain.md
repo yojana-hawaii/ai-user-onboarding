@@ -15,7 +15,7 @@ For the first browser verification run, use `./scripts/verify.ps1 -InstallBrowse
 
 Install Gitleaks 8.30.1 and run `./scripts/verify-security.ps1` for redacted source and Git-history scans, NuGet and npm audits, and the installed-copy npm regressions. Run the SQL security and disposable database suites separately with a protected connection file for an isolated SQL test instance. [Native SQL verification](database-foundation.md#native-sql-verification)
 
-The November 30 record documents the native development and CI transition. The December 1 entry records the local SQL and IIS verification. [Native development and CI record](development-security.md#native-windows-and-ci-tooling--november-30-2026) · [Local SQL and IIS record](development-security.md#sqlexpress-and-iis-verification--december-1-2026)
+The November 30 record documents the native development and CI transition. The December 1 entry records the local SQL and IIS verification. [Native development and CI record](history/development-security.md#native-windows-and-ci-tooling--november-30-2026) · [Local SQL and IIS record](history/development-security.md#sqlexpress-and-iis-verification--december-1-2026)
 
 ## Sprint coverage and remaining work
 
@@ -25,8 +25,8 @@ The repository provides offline migration verification, Development-only OpenAPI
 
 The development certificate is managed by the Windows scripts. Use `./scripts/check-dev-https.ps1` to check trust, key pairing and the renewal window. Keep the key in the ignored, ACL-protected `.certs` directory. For a published IIS site, follow the separate local verification procedure and use the deployment's approved certificate. [Certificate maintenance](../README.md#certificate-maintenance) · [Local IIS verification](windows-11-iis-verification.md)
 
-On November 8, 2026, the historical local run passed 8 unit tests, 5 credential-free API integration tests, 3 component and routing tests, and 6 browser smoke tests. Merged backend line coverage was 94.91% and all four frontend metrics were 100%. Swagger UI and OpenAPI returned HTTPS 200 with certificate verification enabled. [Historical browser verification](development-security.md#cross-browser-test-image--november-8-2026)
+On November 8, 2026, the historical local run passed 8 unit tests, 5 credential-free API integration tests, 3 component and routing tests, and 6 browser smoke tests. Merged backend line coverage was 94.91% and all four frontend metrics were 100%. Swagger UI and OpenAPI returned HTTPS 200 with certificate verification enabled. [Historical browser verification](history/development-security.md#cross-browser-test-image--november-8-2026)
 
 ## Dependency integration — November 14, 2026
 
-The dated integration records preserve the versions and test scope of the November dependency candidates. Use the checked-out manifests and lockfile for the current versions. [November 14 integration record](development-security.md#dependabot-integration--november-14-2026) · [Final candidate verification](development-security.md#final-dependency-integration-candidate--november-17-2026)
+The dated integration records preserve the versions and test scope of the November dependency candidates. Use the checked-out manifests and lockfile for the current versions. [November 14 integration record](history/development-security.md#dependabot-integration--november-14-2026) · [Final candidate verification](history/development-security.md#final-dependency-integration-candidate--november-17-2026)

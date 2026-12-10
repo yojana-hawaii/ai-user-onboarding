@@ -250,6 +250,8 @@ GitHub Actions runs these native scripts. The security job provisions a disposab
 | `src/dahub-web` | Angular frontend and browser tests |
 | `tests` | Backend unit and integration tests |
 | `scripts` | Host setup, prerequisite checks, formatting and verification commands |
+| `docs` | Setup, architecture and integration guides for each area |
+| `docs/history` | Dated PR and security verification records for this project; not needed to set up or use DaHub |
 
 ## API documentation and quality checks
 
