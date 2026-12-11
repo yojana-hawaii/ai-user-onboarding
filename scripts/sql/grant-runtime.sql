@@ -1,6 +1,6 @@
 -- The deployment operator supplies @account (nvarchar(128)). Database grants are atomic.
 SET XACT_ABORT ON;
-DECLARE @impersonationCookie varbinary(8000);
+DECLARE @impersonated bit = 0;
 DECLARE @createdLogin bit = 0;
 DECLARE @sql nvarchar(max);
 BEGIN TRY
@@ -31,7 +31,8 @@ BEGIN TRY
     -- Capture effective principals under the runtime login, then inspect their grants as admin.
     DECLARE @dbToken table (id int, name sysname, principal_type nvarchar(128));
     DECLARE @serverToken table (id int, name sysname, principal_type nvarchar(128));
-    EXECUTE AS LOGIN = @account WITH COOKIE INTO @impersonationCookie;
+    EXECUTE AS LOGIN = @account;
+    SET @impersonated = 1;
     INSERT @dbToken SELECT principal_id, name, type FROM sys.user_token WHERE usage = N'GRANT OR DENY';
     INSERT @serverToken SELECT principal_id, name, type FROM sys.login_token WHERE usage = N'GRANT OR DENY';
     DECLARE @restricted bit = CASE WHEN USER_NAME() <> N'dbo'
@@ -40,8 +41,8 @@ BEGIN TRY
         AND HAS_PERMS_BY_NAME(N'dahub_ita.__EFMigrationsHistory', 'OBJECT', 'SELECT') = 1
         AND HAS_PERMS_BY_NAME(N'dahub_ita.AuditLog', 'OBJECT', 'UPDATE') = 0
         AND HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'ALTER') = 0 THEN 1 ELSE 0 END;
-    REVERT WITH COOKIE = @impersonationCookie;
-    SET @impersonationCookie = NULL;
+    REVERT;
+    SET @impersonated = 0;
 
     IF @restricted <> 1
         OR EXISTS (SELECT 1 FROM @serverToken WHERE principal_type = N'SERVER ROLE' AND name <> N'public')
@@ -68,7 +69,7 @@ BEGIN TRY
     COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH
-    IF @impersonationCookie IS NOT NULL REVERT WITH COOKIE = @impersonationCookie;
+    IF @impersonated = 1 REVERT;
     IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
     IF @createdLogin = 1
     BEGIN
