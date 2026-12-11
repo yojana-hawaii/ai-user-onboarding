@@ -314,8 +314,8 @@ public sealed class SqlServerMigrationTests
         {
             await ExecuteAsync(connection, assign);
             var error = await Assert.ThrowsAsync<SqlException>(() => grant.ExecuteNonQueryAsync());
-            Assert.Equal(51000, error.Number);
             Assert.Contains("outside the approved DaHub runtime role", error.Message);
+            Assert.Equal(51000, error.Number);
             Assert.Equal(0, (int)(await membership.ExecuteScalarAsync())!);
             await ExecuteAsync(connection, remove);
         }

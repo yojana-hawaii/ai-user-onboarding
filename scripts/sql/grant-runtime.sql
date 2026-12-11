@@ -74,6 +74,6 @@ BEGIN CATCH
     BEGIN
         SET @sql = N'DROP LOGIN ' + QUOTENAME(@account) + N';';
         EXEC (@sql);
-    END
+    END;
     THROW;
 END CATCH;
