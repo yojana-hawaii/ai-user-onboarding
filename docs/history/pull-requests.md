@@ -8,6 +8,7 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 - Integrates current develop into PR #103 and preserves the newer local IIS and Okta acceptance record and dependency history. The database guide now refers to EF Core 10.0.15.
 - With Okta enabled, IIS publishing requires site logging and uses W3C redaction on the DaHub site. Native setup explicitly disables sign-in if inputs are missing and clears the persisted file key atomically when writing the inline key. The SQL setup grant checks the login's effective role and permission sources within a transaction.
+- [PR #103](https://github.com/yojana-hawaii/ai-user-onboarding/pull/103) was squash-merged into `develop` on December 11, 2026 at [227b4c1](https://github.com/yojana-hawaii/ai-user-onboarding/commit/227b4c16b6fcbbc3e65771849ea4f959bd989a4d). The merged tree matched the tested PR head. Build, test and format and Security checks passed in the [automatic develop push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/48831612393).
 
 ### Sprint 1 setup from a new machine — December 9, 2026
 
