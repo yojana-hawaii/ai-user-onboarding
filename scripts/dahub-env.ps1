@@ -22,14 +22,58 @@ function Assert-DaHubAdministrator {
     }
 }
 
-# Creates (or re-protects) a directory readable only by SYSTEM, Administrators and the given accounts.
-function Protect-DaHubDirectory([string]$Path, [string[]]$ReadAccounts = @(), [string[]]$ModifyAccounts = @()) {
-    New-Item -ItemType Directory -Path $Path -Force | Out-Null
-    $grants = @('*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F')
-    $grants += $ReadAccounts | ForEach-Object { "${_}:(OI)(CI)RX" }
-    $grants += $ModifyAccounts | ForEach-Object { "${_}:(OI)(CI)M" }
-    & icacls.exe $Path /inheritance:r /grant:r @grants | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Could not restrict access to $Path." }
+function Set-DaHubRestrictedAcl($Item, [System.Security.AccessControl.FileSystemAccessRule[]]$Rules) {
+    if ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "The protected path must not be a link or junction: $($Item.FullName)"
+    }
+    $access = [Security.AccessControl.AccessControlSections]::Access
+    $acl = [IO.FileSystemAclExtensions]::GetAccessControl($Item, ($access -bor [Security.AccessControl.AccessControlSections]::Owner))
+    $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value
+    $caller = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    if ($owner -notin @('S-1-5-18', 'S-1-5-32-544', $caller)) {
+        throw "Unexpected owner of protected path $($Item.FullName)."
+    }
+    $acl.SetAccessRuleProtection($true, $false)
+    foreach ($rule in $acl.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier])) {
+        $acl.RemoveAccessRuleSpecific($rule)
+    }
+    foreach ($rule in $Rules) { $acl.AddAccessRule($rule) }
+    [IO.FileSystemAclExtensions]::SetAccessControl($Item, $acl)
+    $actual = [IO.FileSystemAclExtensions]::GetAccessControl($Item, $access)
+    if ($actual.GetSecurityDescriptorSddlForm($access) -ne $acl.GetSecurityDescriptorSddlForm($access)) {
+        throw "Could not verify the protected ACL on $($Item.FullName)."
+    }
+}
+
+# Protects new files through inheritance and replaces the ACL on each existing managed file.
+function Protect-DaHubDirectory([string]$Path, [string[]]$ReadAccounts = @(), [string[]]$ModifyAccounts = @(), [string[]]$FileNames = @()) {
+    $directory = [IO.Directory]::CreateDirectory($Path)
+    $inheritance = [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+    $rights = @{
+        'S-1-5-18' = 'FullControl'
+        'S-1-5-32-544' = 'FullControl'
+    }
+    foreach ($account in $ReadAccounts) {
+        $sid = [Security.Principal.NTAccount]::new($account).Translate([Security.Principal.SecurityIdentifier]).Value
+        if (-not $rights.ContainsKey($sid)) { $rights[$sid] = 'ReadAndExecute' }
+    }
+    foreach ($account in $ModifyAccounts) {
+        $sid = [Security.Principal.NTAccount]::new($account).Translate([Security.Principal.SecurityIdentifier]).Value
+        if ($rights[$sid] -ne 'FullControl') { $rights[$sid] = 'Modify' }
+    }
+    $directoryRules = foreach ($entry in $rights.GetEnumerator()) {
+        [Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]::new($entry.Key), $entry.Value, $inheritance, 'None', 'Allow')
+    }
+    Set-DaHubRestrictedAcl $directory $directoryRules
+    foreach ($name in $FileNames) {
+        try { $file = Get-Item -LiteralPath (Join-Path $directory.FullName $name) -Force -ErrorAction Stop }
+        catch [Management.Automation.ItemNotFoundException] { continue }
+        if ($file.PSIsContainer) { throw "Expected a protected file at $($file.FullName)." }
+        $fileRules = foreach ($rule in $directoryRules) {
+            [Security.AccessControl.FileSystemAccessRule]::new($rule.IdentityReference, $rule.FileSystemRights, 'Allow')
+        }
+        Set-DaHubRestrictedAcl $file $fileRules
+    }
 }
 
 function Assert-DaHubProtectedFile([string]$Path) {

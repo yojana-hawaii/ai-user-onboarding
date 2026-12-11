@@ -73,7 +73,7 @@ The script detects Windows 11, Server 2022 or Server 2025 and does the following
 - enables full IIS without Windows Authentication, and stops a newly created Default Web Site;
 - installs the Hosting Bundle after IIS, then URL Rewrite, accepting only installers with a valid Microsoft signature;
 - exports a Schannel registry backup to `%ProgramData%\DaHub\host-backup`, then disables server TLS 1.0 and 1.1;
-- with `-AllowedClients <address-or-subnet>`, allows inbound 80 and 443 only from those clients.
+- with `-AllowedClients <address-or-subnet>`, adds scoped inbound allow rules for ports 80 and 443. Other Windows Firewall rules remain in effect. Review effective inbound policy before publishing to a network.
 
 If it exits with 3010, restart Windows and run it again until it exits with 0.
 
@@ -173,7 +173,7 @@ The script does the following:
 - removes query strings, cookies and referrers from the site's IIS logs;
 - checks the 301 redirect and both health endpoints.
 
-`-HostName` defaults to `DAHUB_IIS_HOSTNAME` in `.env`, then to `localhost`. Then complete the HSTS and TLS checks in [IIS deployment](docs/iis-deployment.md).
+`-HostName` defaults to `DAHUB_IIS_HOSTNAME` in `.env`, then to `localhost`. Publishing requires the HTTP redirect and trusted HTTPS health probes to pass. A lab certificate must already be trusted on the publishing client or be installed there with `-TrustCertificate`. Then complete the HSTS and TLS checks in [IIS deployment](docs/iis-deployment.md).
 
 ### 9. Worker and notifications
 

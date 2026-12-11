@@ -30,6 +30,7 @@ Run every script from the repository root in PowerShell 7. Scripts marked **elev
 | `test-dev-sql-security.ps1` | SQL Server encryption and unsafe-feature checks. Needs `DAHUB_TEST_SQL_CONNECTION_FILE`. |
 | `test-dev-database.ps1` | Migrations, constraints, rollback and runtime permissions on a disposable database. Needs `DAHUB_TEST_SQL_CONNECTION_FILE`. |
 | `test-dev-https.ps1` | Tests the development certificate scripts with temporary certificates. |
+| `test-windows-setup.ps1` | Tests temporary Windows ACLs and uses fixtures for IIS publishing and firewall rules. |
 | `format.ps1` | Applies backend and frontend formatting. |
 
 ## Maintain
@@ -48,6 +49,7 @@ You don't run these directly.
 | File | Used by |
 | --- | --- |
 | `dahub-env.ps1` | Shared helpers for the setup scripts. |
+| `dahub-iis.ps1` | IIS pool validation, firewall rules and publish checks. |
 | `sql/DaHubSql.cs` | SQL helper run by `setup-sql-server.ps1`, `publish-iis-site.ps1` and `bootstrap-first-admin.ps1`. |
 | `bootstrap-admin.sql` | The one-time first-admin batch run by `bootstrap-first-admin.ps1`. |
 | `manage-dev-https.ps1` | The certificate logic behind the `*-dev-https.ps1` scripts. |

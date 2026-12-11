@@ -14,6 +14,7 @@ Safe to run again: it updates the files, web.config, bindings and protected sett
 - Uses -CertificateThumbprint, or a non-exportable self-signed lab certificate for -HostName.
   -TrustCertificate adds that lab certificate to this machine's trusted roots.
 - HTTP only redirects (301) to the same HTTPS path and query.
+- Reports success only after the expected redirect, trusted HTTPS and API health checks pass.
 - Removes query strings, cookies and referrers from the site's IIS logs.
 - With .secrets/sql/runtime-connection present, copies it for the site and grants the pool
   identity the restricted dahub_app_runtime role (the session must be a SQL sysadmin).
@@ -36,6 +37,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'dahub-env.ps1')
+. (Join-Path $PSScriptRoot 'dahub-iis.ps1')
 Assert-DaHubAdministrator
 if (-not $HostName) { $HostName = Get-DaHubSetting 'DAHUB_IIS_HOSTNAME' 'localhost' }
 if ($HostName -notmatch '^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$') { throw "Invalid host name: $HostName" }
@@ -48,6 +50,7 @@ $inetsrv = Join-Path $env:windir 'System32/inetsrv'
 $appcmd = Join-Path $inetsrv 'appcmd.exe'
 if (-not (Test-Path -LiteralPath $appcmd)) { throw 'IIS is not installed. Run ./scripts/setup-windows-host.ps1 first.' }
 $modules = & $appcmd list config /section:system.webServer/globalModules
+if ($LASTEXITCODE -ne 0) { throw 'Could not read IIS global modules.' }
 if (-not ($modules -match 'AspNetCoreModuleV2') -or -not ($modules -match 'RewriteModule')) {
     throw 'IIS needs the ASP.NET Core Module V2 and URL Rewrite. Run ./scripts/setup-windows-host.ps1 with the installers.'
 }
@@ -81,6 +84,8 @@ try {
     if ($site -and $site.Applications['/'].VirtualDirectories['/'].PhysicalPath -ne $sitePath) {
         throw "An IIS site named '$SiteName' already exists at another path. Choose another -SiteName."
     }
+    $pool = $manager.ApplicationPools[$PoolName]
+    if ($pool) { Assert-DaHubDedicatedPool $manager $pool $SiteName }
     $loopbackOnly = $HostName -eq 'localhost'
     $bindingInfo = if ($loopbackOnly) { @('127.0.0.1:{0}:localhost', '[::1]:{0}:localhost') } else { @("*:{0}:$HostName") }
     foreach ($other in $manager.Sites | Where-Object Name -NE $SiteName) {
@@ -95,24 +100,25 @@ try {
     if (-not $PSCmdlet.ShouldProcess("$SiteName ($origin) at $SiteRoot", 'Publish DaHub to IIS')) { return }
 
     # --- App pool -----------------------------------------------------------------------
-    $pool = $manager.ApplicationPools[$PoolName]
     if (-not $pool) {
         $pool = $manager.ApplicationPools.Add($PoolName)
         $pool.ManagedRuntimeVersion = ''
         $pool.ProcessModel.IdentityType = [Microsoft.Web.Administration.ProcessModelIdentityType]::ApplicationPoolIdentity
         $pool.ProcessModel.LoadUserProfile = $true
         $manager.CommitChanges()
-    } elseif ($pool.State -eq 'Started') {
-        [void]$pool.Stop()
+    } elseif ($pool.State -ne 'Stopped') {
+        if ($pool.State -ne 'Stopping') { [void]$pool.Stop() }
         $deadline = [DateTime]::UtcNow.AddSeconds(30)
         while ($pool.State -ne 'Stopped' -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 500 }
+        if ($pool.State -ne 'Stopped') { throw "IIS pool '$PoolName' did not stop before the publish timeout." }
     }
     $poolAccount = "IIS AppPool\$PoolName"
 
     # --- Files --------------------------------------------------------------------------
     Protect-DaHubDirectory $SiteRoot -ReadAccounts @($poolAccount)
-    New-Item -ItemType Directory -Path $sitePath, $configPath -Force | Out-Null
+    New-Item -ItemType Directory -Path $sitePath -Force | Out-Null
     Protect-DaHubDirectory $logsPath -ModifyAccounts @($poolAccount)
+    Protect-DaHubDirectory $configPath -ReadAccounts @($poolAccount) -FileNames @('sql-server.cer', 'database-connection', 'okta-client-secret')
     & robocopy.exe $ApiPublishPath $sitePath /MIR /XD wwwroot /XF web.config /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw 'Copying the published API failed.' }
     & robocopy.exe $angular (Join-Path $sitePath 'wwwroot') /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
@@ -126,13 +132,13 @@ try {
         Okta__Enabled          = 'false'
     }
     if ($useDatabase) {
-        Copy-Item -LiteralPath $sqlCertificate -Destination (Join-Path $configPath 'sql-server.cer') -Force
+        [IO.File]::WriteAllBytes((Join-Path $configPath 'sql-server.cer'), [IO.File]::ReadAllBytes($sqlCertificate))
         $connection = [IO.File]::ReadAllText($runtimeConnection) -replace 'Server Certificate=[^;]*', ('Server Certificate=' + (Join-Path $configPath 'sql-server.cer'))
         [IO.File]::WriteAllText((Join-Path $configPath 'database-connection'), $connection)
         $environment['Database__ConnectionStringFile'] = Join-Path $configPath 'database-connection'
     }
     if ($okta) {
-        Copy-Item -LiteralPath $okta.SecretFile -Destination (Join-Path $configPath 'okta-client-secret') -Force
+        [IO.File]::WriteAllBytes((Join-Path $configPath 'okta-client-secret'), [IO.File]::ReadAllBytes($okta.SecretFile))
         $environment['Okta__Enabled'] = 'true'
         $environment['Okta__Issuer'] = $okta.Issuer
         $environment['Okta__ClientId'] = $okta.ClientId
@@ -189,8 +195,6 @@ $variables
 "@
     [xml]$validated = $webConfig
     [IO.File]::WriteAllText((Join-Path $sitePath 'web.config'), $validated.OuterXml)
-    # Settings and secrets: readable only by SYSTEM, Administrators and the pool identity.
-    Protect-DaHubDirectory $configPath -ReadAccounts @($poolAccount)
 
     # --- Certificate ----------------------------------------------------------------------
     if ($CertificateThumbprint) {
@@ -249,19 +253,23 @@ if ($useDatabase) {
 }
 
 # --- Start and check ----------------------------------------------------------------------
-& $appcmd start apppool $PoolName | Out-Null
-& $appcmd start site $SiteName | Out-Null
-Start-Sleep -Seconds 2
+$manager = [Microsoft.Web.Administration.ServerManager]::new()
 try {
-    $redirect = Invoke-WebRequest "http://$HostName/api/health/live?probe=1" -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction Stop
-    $location = "$($redirect.Headers.Location)"
-    if ($redirect.StatusCode -ne 301 -or $location -ne "$origin/api/health/live?probe=1") { Write-Warning "HTTP returned $($redirect.StatusCode) to '$location'; expected 301 to $origin/api/health/live?probe=1." }
-    else { Write-Host 'HTTP redirect: 301 to the same HTTPS path and query.' }
-    foreach ($path in '/api/health/live', '/api/health/ready') {
-        $response = Invoke-WebRequest "$origin$path" -SkipHttpErrorCheck -ErrorAction Stop
-        Write-Host "$origin$path -> $($response.StatusCode)"
+    $pool = $manager.ApplicationPools[$PoolName]
+    $site = $manager.Sites[$SiteName]
+    if ($pool.State -eq 'Stopped') { [void]$pool.Start() }
+    if ($site.State -eq 'Stopped') { [void]$site.Start() }
+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
+    while ($pool.State -ne 'Started' -or $site.State -ne 'Started') {
+        if ([DateTime]::UtcNow -ge $deadline) { throw "IIS site '$SiteName' or pool '$PoolName' did not start before the publish timeout." }
+        Start-Sleep -Milliseconds 500
     }
-} catch {
-    Write-Warning "Could not reach $origin with certificate validation: $($_.Exception.Message) Trust the certificate on this client (-TrustCertificate) and check DNS."
-}
+} finally { $manager.Dispose() }
+
+$handler = [Net.Http.HttpClientHandler]::new()
+$handler.AllowAutoRedirect = $false
+$client = [Net.Http.HttpClient]::new($handler)
+$client.Timeout = [TimeSpan]::FromSeconds(30)
+try { Assert-DaHubIisResponses $client $origin $useDatabase }
+finally { $client.Dispose() }
 Write-Host "Published $SiteName at $origin."

@@ -10,7 +10,8 @@ Run in an elevated PowerShell 7 session. Use -WhatIf to preview changes.
 - Optionally installs the ASP.NET Core Hosting Bundle and URL Rewrite from local installers
   that you downloaded from Microsoft. Both must carry a valid Microsoft Authenticode signature.
 - Disables Schannel server TLS 1.0 and TLS 1.1 after exporting a registry backup.
-- Optionally limits inbound HTTP 80 and HTTPS 443 to the given client addresses.
+- Optionally adds inbound HTTP 80 and HTTPS 443 allow rules scoped to the given client addresses.
+  Other Windows Firewall rules remain in effect.
 Exits 3010 when a restart is required. Rerun after the restart until it exits 0.
 Hostname, static IP, DNS, BitLocker and account separation stay manual because they are
 environment-specific.
@@ -25,6 +26,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'dahub-iis.ps1')
 $restartNeeded = $false
 $problems = [Collections.Generic.List[string]]::new()
 
@@ -146,13 +148,9 @@ if ($AllowedClients) {
     foreach ($rule in @(@{ Name = 'DaHub-HTTP-In'; Port = 80; Display = 'DaHub HTTP (redirect only)' },
             @{ Name = 'DaHub-HTTPS-In'; Port = 443; Display = 'DaHub HTTPS' })) {
         if (-not $PSCmdlet.ShouldProcess("$($rule.Display) from $($AllowedClients -join ', ')", 'Set inbound firewall rule')) { continue }
-        if (Get-NetFirewallRule -Name $rule.Name -ErrorAction SilentlyContinue) {
-            Set-NetFirewallRule -Name $rule.Name -RemoteAddress $AllowedClients -Enabled True -Action Allow
-        } else {
-            New-NetFirewallRule -Name $rule.Name -DisplayName $rule.Display -Direction Inbound -Protocol TCP `
-                -LocalPort $rule.Port -RemoteAddress $AllowedClients -Action Allow | Out-Null
-        }
+        Set-DaHubIisFirewallRule $rule.Name $rule.Display $rule.Port $AllowedClients
     }
+    Write-Warning 'Other firewall rules remain in effect. Review effective inbound policy before relying on these rules to limit access.'
 }
 
 foreach ($problem in $problems) { Write-Warning $problem }

@@ -46,7 +46,9 @@ if (-not $service) { throw "SQL Server service $serviceName was not found." }
 
 $secrets = Join-Path $script:DaHubRoot '.secrets/sql'
 $readers = @($RuntimeAccount | Where-Object { $_ -notmatch '^IIS APPPOOL\\' })
-if ($PSCmdlet.ShouldProcess($secrets, 'Create protected directory')) { Protect-DaHubDirectory $secrets -ReadAccounts $readers }
+if ($PSCmdlet.ShouldProcess($secrets, 'Protect SQL configuration directory and files')) {
+    Protect-DaHubDirectory $secrets -ReadAccounts $readers -FileNames @('sql-server.cer', 'runtime-connection', 'admin-connection')
+}
 $certificateFile = Join-Path $secrets 'sql-server.cer'
 $server = "tcp:127.0.0.1,$Port"
 
