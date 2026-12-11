@@ -1,8 +1,8 @@
 # Database schema and API persistence
 
-The schema, including the WBS 1.7 mock provisioning extension, has 33 tables in the dahub_ita schema on SQL Server 2022. EF Core SQL Server is pinned to 10.0.14; the separately pinned dotnet-ef CLI is 11.0.0 and runs on the .NET 10 toolchain. InitialLookups creates four lookup tables; CompleteFirstReleaseSchema adds 27 tables, WorkerAttempts adds BackgroundJobAttempts and the four-attempt default, and MockProvisioningActions adds the durable per-step action table. Operational catalogs are loaded separately, not seeded by these public migrations. See background-worker.md for the execution contract and migration prerequisites. Assets remains deferred. Operational OU configuration and application workflows remain separate work.
+The schema, including the mock provisioning extension, has 33 tables in the dahub_ita schema on SQL Server 2022. EF Core SQL Server is pinned to 10.0.15; the separately pinned dotnet-ef CLI is 11.0.0 and runs on the .NET 10 toolchain. InitialLookups creates four lookup tables; CompleteFirstReleaseSchema adds 27 tables, WorkerAttempts adds BackgroundJobAttempts and the four-attempt default, and MockProvisioningActions adds the durable per-step action table. Operational catalogs are loaded separately, not seeded by these public migrations. See background-worker.md for the execution contract and migration prerequisites. Assets remains deferred. Operational OU configuration and application workflows remain separate work.
 
-The model contains 321 columns across 33 tables after `MockProvisioningActions`, covering lookup data, additive access templates, employee profiles and primary assignments, account/employment history, local users and external identities, roles/permissions, dated delegations, requests and immutable revisions, approvals and urgent authorizations, provisioning steps/actions, audit records, helpdesk ticket records, background jobs, exports and notifications. The new action table adds 14 columns for immutable execution identity, ownership, one prerequisite and bounded result evidence; see [the mock integration boundary](background-worker.md#mock-provisioning-boundary--wbs-1722). No employee records, app users, identity links or user-role assignments are seeded. No business HTTP endpoints or external provisioning actions are introduced.
+The model contains 321 columns across 33 tables after `MockProvisioningActions`, covering lookup data, additive access templates, employee profiles and primary assignments, account/employment history, local users and external identities, roles/permissions, dated delegations, requests and immutable revisions, approvals and urgent authorizations, provisioning steps/actions, audit records, helpdesk ticket records, background jobs, exports and notifications. The new action table adds 14 columns for immutable execution identity, ownership, one prerequisite and bounded result evidence; see [the mock integration boundary](background-worker.md#mock-provisioning-boundary). No employee records, app users, identity links or user-role assignments are seeded. No business HTTP endpoints or external provisioning actions are introduced.
 
 ## Constraints and catalog data
 
@@ -12,10 +12,10 @@ The model contains 321 columns across 33 tables after `MockProvisioningActions`,
 - The four employee-assignment junctions have composite primary keys and filtered unique indexes permitting at most one primary assignment. The application persistence guard below enforces required primaries before HR verification and on subsequent profile/assignment writes.
 - Worker types, workflow states, delegation date ranges, positive revisions, JSON revision/action payloads and nonblank urgent reasons use CHECK constraints. Approval, execution and resolution states remain independent. Scheduling fields preserve datetime2 UTC instants.
 - Filtered unique indexes protect non-null historical AD and Entra identifiers while allowing unknown values during import.
-- Seeds define seven roles, 19 permissions and the 39 documented role-permission grants. The WBS row mentioning 16 permissions is historical; the current v4.6 permission list and matrix govern. UrgentOperator grants only provisioning.urgent; no base role receives it, and approvals.bypass is absent.
+- Seeds define seven roles, 19 permissions and the 39 documented role-permission grants. An earlier plan listed 16 permissions; the current permission list and matrix govern. UrgentOperator grants only provisioning.urgent; no base role receives it, and approvals.bypass is absent.
 - Organization locations are no longer inserted by public migrations. Existing installed lookup IDs and edits remain untouched. Load approved locations, departments/OU paths, job titles, specialties and access templates through the explicit [organization seed upload](open-source.md); operational confirmation remains required. SQL tests create synthetic catalogs explicitly.
 
-## Verified-worker profile guard — WBS 1.2.2.3
+## Verified-worker profile guard
 
 `EmployeeProfile.ValidateVerified` requires nonblank legal names, username and email; FT/PT/Contractor/Volunteer/Student/Temporary; a start date; an optional end date no earlier than the start; and HR verification evidence. A null manager with the HR attestation represents the explicitly confirmed no-manager case. A selected manager must exist (SQL FK) and cannot be the worker. Exactly one primary department, location and job title is required. Specialties are optional, with exactly one primary when selected. No end date is mandatory for a particular worker type.
 
@@ -24,6 +24,8 @@ Both synchronous and asynchronous `DaHubDbContext.SaveChanges` validate the resu
 These gates protect tracked application writes. Raw SQL, `ExecuteUpdate` and `ExecuteDelete` bypass SaveChanges and must not be used for profile/workflow mutations. Controlled migrations/maintenance must enforce the same rules. HR authorization endpoints, stable-actor WorkerVerified audit generation, import and provisioning workflows remain separate work; the guard grants no authority to verify a worker. Schema, columns, relationships and migrations are unchanged. No persistent database migration or external action was executed.
 
 ## Windows SQL setup and data transfer
+
+For a new database, `./scripts/setup-sql-server.ps1` (elevated) performs the instance hardening, migrations and runtime grant below and writes the connection files to `.secrets/sql/`. [Set up DaHub on a new machine](../README.md#set-up-dahub-on-a-new-machine)
 
 The Windows API can connect directly to a local SQL Server 2022 Developer instance or an approved development instance. Configure SQL Server for encrypted connections. Use a trusted SQL certificate, with `TrustServerCertificate=true` reserved for a self-signed local development instance.
 
@@ -65,7 +67,7 @@ Down removes runtime-role memberships and the role, then drops the 27 new tables
 
 The SQL integration test upgrades a populated lookup baseline, validates every table/column, primary key, specified index, trusted check and FK, exercises invalid worker/status/group/JSON/revision/date/identity/account/primary-assignment inputs, verifies the full access seed matrix, and tests actual runtime grants on all tables. It proves append-only insert/read and denied update/delete, read-only migration history, API readiness, partial rollback/data preservation, full rollback and reapplication. Ordinary verification skips this real-SQL test; test-dev-database.ps1 and security CI execute it. Test databases and logins use unique DaHub_Test_* / dahub_test_* names and are removed in finally.
 
-## Windows Server and SQL inventory — WBS 1.10.1
+## Windows Server and SQL inventory
 
 This read-only preflight can run before IIS setup. Use an approved Windows Server
 2022 and SQL Server 2022 test instance. Keep host names, service account names and
@@ -87,7 +89,7 @@ certificate inventory in restricted deployment records.
    state 3 and a recent full backup encrypted with the approved certificate.
    Confirm backup scheduling and separate, recoverable custody of the backup and
    TDE certificates and private keys. Record evidence and any missing control.
-   The restore drill belongs to WBS 1.10.3. [TDE](https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption?view=sql-server-ver16)
+   Run a restore drill as part of deployment. [TDE](https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption?view=sql-server-ver16)
    [Backup encryption](https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/backup-encryption?view=sql-server-ver16)
 
 ```sql

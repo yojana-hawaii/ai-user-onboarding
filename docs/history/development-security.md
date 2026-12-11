@@ -1,6 +1,6 @@
 # Development security changes
 
-Current verification uses the [native workflow](../README.md#native-verification-and-security-checks). Dated records below describe historical evidence.
+Dated security verification records for this project. For current checks, use the [native workflow](../../README.md#native-verification-and-security-checks).
 
 ## Native Windows and CI tooling — November 30, 2026
 
@@ -16,12 +16,12 @@ Draft PR preparation against the current `develop` base updated the scoped `mini
 
 The local Windows SQL Server 2022 Express instance (`.\SQLEXPRESS`) restarted with Force Encryption and mixed-mode authentication enabled. A SQL administrator verified the active authentication mode and connected to `master` using the existing certificate pin on `127.0.0.1:1433`. The built-in `sa` login remained disabled.
 
-- [Native SQL security test](../scripts/test-dev-sql-security.ps1) passed. SQL Server reported encrypted TCP even when the client requested optional encryption, and the restricted-feature and database security checks passed.
-- [Native disposable database test](../scripts/test-dev-database.ps1) passed. It verified migrations, rollback, and restricted runtime permissions in a uniquely named test database. The post-test inventory confirmed that the test database and SQL login were removed.
+- [Native SQL security test](../../scripts/test-dev-sql-security.ps1) passed. SQL Server reported encrypted TCP even when the client requested optional encryption, and the restricted-feature and database security checks passed.
+- [Native disposable database test](../../scripts/test-dev-database.ps1) passed. It verified migrations, rollback, and restricted runtime permissions in a uniquely named test database. The post-test inventory confirmed that the test database and SQL login were removed.
 
 Both tests ran natively as a SQL administrator on local checkout `8f04ba5` plus the native changes. All test writes were confined to the disposable database. The existing DaHub database was untouched, and the [IIS readiness endpoint](https://localhost/api/health/ready) returned HTTP 200 Healthy after the restart and tests.
 
-The HTTP 200 readiness result covers local Windows 11 IIS and SQL connectivity. WBS 1.5.5.1 also requires a verified HTTP 80-to-HTTPS 443 redirect with path and query preserved, trusted hostname certificate validation, and no plaintext API responses. Local HSTS, TLS policy, and mixed-content checks belong to WBS 1.5.5. Windows Server 2022 deployment acceptance remains open under WBS 1.10.2. [Local verification procedure](windows-11-iis-verification.md) · [Deployment criteria](api-foundation.md#iis-verification-and-deployment-acceptance)
+The HTTP 200 readiness result covers local Windows 11 IIS and SQL connectivity. WBS 1.5.5.1 also requires a verified HTTP 80-to-HTTPS 443 redirect with path and query preserved, trusted hostname certificate validation, and no plaintext API responses. Local HSTS, TLS policy, and mixed-content checks belong to WBS 1.5.5. Windows Server 2022 deployment acceptance remains open under WBS 1.10.2. [Local verification procedure](../iis-deployment.md) · [Deployment criteria](../api-foundation.md#iis-verification-and-deployment-acceptance)
 
 ## PR #71 merge and hosted verification — December 1, 2026
 
@@ -36,8 +36,8 @@ PR #73 was squash-merged into `develop` at `becd8bc1e71b8b4a0451e571f4135fb337e2
 
 The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The security job passed both native SQL tests against a hosted loopback SQL Server 2022 instance. [Hosted run 46835800192](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46835800192)
 
-- [Native SQL security test](../scripts/test-dev-sql-security.ps1)
-- [Native disposable database test](../scripts/test-dev-database.ps1)
+- [Native SQL security test](../../scripts/test-dev-sql-security.ps1)
+- [Native disposable database test](../../scripts/test-dev-database.ps1)
 
 ## PR #74 merge and hosted verification — December 2, 2026
 
@@ -45,8 +45,8 @@ PR #74 recorded the PR #73 merge and CI evidence. It was squash-merged into `dev
 
 The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The hosted logs confirmed that both native SQL tests passed against the runner's loopback SQL Server 2022 instance, with zero skips. [Hosted run 46958794844](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46958794844)
 
-- [Native SQL security test](../scripts/test-dev-sql-security.ps1)
-- [Native disposable database test](../scripts/test-dev-database.ps1)
+- [Native SQL security test](../../scripts/test-dev-sql-security.ps1)
+- [Native disposable database test](../../scripts/test-dev-database.ps1)
 
 ## PR #75 merge and hosted verification — December 2, 2026
 
@@ -54,8 +54,8 @@ PR #75 recorded the PR #74 merge and CI evidence. It was squash-merged into `dev
 
 The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The hosted security log confirmed both native SQL tests passed, with zero skips. [Hosted run 46969563909](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46969563909)
 
-- [Native SQL security test](../scripts/test-dev-sql-security.ps1)
-- [Native disposable database test](../scripts/test-dev-database.ps1)
+- [Native SQL security test](../../scripts/test-dev-sql-security.ps1)
+- [Native disposable database test](../../scripts/test-dev-database.ps1)
 
 ## PR #76 merge and hosted verification — December 2, 2026
 
@@ -63,8 +63,8 @@ PR #76 recorded the PR #75 merge and hosted CI evidence. It was squash-merged in
 
 The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The hosted security log confirmed that both native SQL tests passed, with zero skips. [Hosted run 46984255185](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46984255185)
 
-- [Native SQL security test](../scripts/test-dev-sql-security.ps1)
-- [Native disposable database test](../scripts/test-dev-database.ps1)
+- [Native SQL security test](../../scripts/test-dev-sql-security.ps1)
+- [Native disposable database test](../../scripts/test-dev-database.ps1)
 
 ## PR #77 merge and hosted verification — December 2, 2026
 
@@ -72,8 +72,8 @@ PR #77 recorded the PR #76 merge and hosted CI evidence. It was squash-merged in
 
 The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The hosted security log confirmed that both native SQL tests passed, with zero skips. [Hosted run 46995307974](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/46995307974)
 
-- [Native SQL security test](../scripts/test-dev-sql-security.ps1)
-- [Native disposable database test](../scripts/test-dev-database.ps1)
+- [Native SQL security test](../../scripts/test-dev-sql-security.ps1)
+- [Native disposable database test](../../scripts/test-dev-database.ps1)
 
 ## PR #78 merge and hosted verification
 
@@ -81,8 +81,8 @@ PR #78 recorded the PR #77 merge and hosted CI evidence. It was squash-merged in
 
 The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The hosted security log confirmed that both native SQL tests passed, with zero skips. [Hosted run 47015833753](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47015833753)
 
-- [Native SQL security test](../scripts/test-dev-sql-security.ps1)
-- [Native disposable database test](../scripts/test-dev-database.ps1)
+- [Native SQL security test](../../scripts/test-dev-sql-security.ps1)
+- [Native disposable database test](../../scripts/test-dev-database.ps1)
 
 ## PR #80 merge and hosted verification
 
@@ -90,8 +90,8 @@ PR #80 clarified local and deployed IIS acceptance and the requirements for defe
 
 The automatic push run on the merged commit passed **Build, test and format** and **Security checks**. The hosted security log confirmed that both native SQL tests passed, with zero skips. [Hosted run 47055181645](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/47055181645)
 
-- [Native SQL security test](../scripts/test-dev-sql-security.ps1)
-- [Native disposable database test](../scripts/test-dev-database.ps1)
+- [Native SQL security test](../../scripts/test-dev-sql-security.ps1)
+- [Native disposable database test](../../scripts/test-dev-database.ps1)
 
 ## PR #81 merge and hosted verification
 
@@ -256,7 +256,7 @@ then records only safe outcome codes and confirmed upstream acceptance. Redirect
 cookies, HTTP URI logging, raw provider responses and password-based SMTP fallback are
 excluded. Approved destinations and protected webhook files are required for Live mode.
 Retries are bounded to four total attempts with 1/4/16-minute delays and later provider
-Retry-After values; uncertain results require reconciliation. See [notifications](notifications.md).
+Retry-After values; uncertain results require reconciliation. See [notifications](../notifications.md).
 
 `NotificationChannels` expands only the channel check constraint to Email/Teams/Slack/SMS;
 no columns or relationships changed. The schema fixture and locally ignored Data Model
@@ -374,7 +374,7 @@ This initial validation did not change production, rotate credentials, apply sch
 - `scripts/test-dev-sql-security.ps1` checks actual connection encryption with an optional-encryption client, disabled external/unsafe features, database flags, helper removal, TLS policy, non-root/non-privileged execution and loopback publishing. It failed against the original running server for missing required encryption, then passed against the patched server. CI now runs database setup plus these assertions after the image/security gate. Hosted execution has not been performed in this session.
 - The patched SQL container is healthy, `DaHub` is online, and its database GUID was identical before and after image replacement. Existing credentials and the named data volume were preserved.
 
-For current verification, configure SQL Server 2022 on Windows and run the SQL security and disposable database checks as described in the [native SQL verification instructions](database-foundation.md#native-sql-verification). Run the [native security gate](../README.md#native-verification-and-security-checks) separately.
+For current verification, configure SQL Server 2022 on Windows and run the SQL security and disposable database checks as described in the [native SQL verification instructions](../database-foundation.md#native-sql-verification). Run the [native security gate](../../README.md#native-verification-and-security-checks) separately.
 ## Playwright package/image alignment — November 16, 2026
 
 Dependency PR #45's original functional CI failed because Playwright 1.65.1 required Chromium binaries absent from the 1.65.0 image. The runner now uses `mcr.microsoft.com/playwright:v1.65.1-resolute` pinned to registry index digest `sha256:dcf385f7a31aa1cbb0a7a0c97a539142bf70480b661f89f26a774ec1fe2edd1d`, matching the package and lockfile. Node 24, the temporary npm/APT fixes, non-root/read-only/capability restrictions, dedicated browser network and existing gates remain unchanged. Develop is synchronized into this feature branch to resolve historical squash ancestry; no PR is merged. PR #25 remains separate. No persistent migration, deployment or live-provider action is included.
@@ -425,7 +425,7 @@ Follow-up verification on the remediated lockfile used a clean `npm ci`, Angular
 
 The full `scripts/verify.ps1` gate passed for the authentication implementation before this dependency-only remediation: 8 backend unit tests, 34 credential-free API/protocol integration tests, 8 frontend tests and 6 browser smoke tests. Backend line coverage: API 94.21%, Infrastructure 95.87%, Core 100%. Backend code did not change during this follow-up; the affected frontend checks and browser suite were repeated after the dependency fix.
 
-Signed synthetic-provider tests cover valid authorization code + PKCE, invalid issuer/audience/signature/lifetime/state/nonce, missing correlation cookie, unknown and exact-subject mismatches, local user/link/version revocation, idle timeout/sliding activity, CSRF rejection and logout replay. Credentials and access/refresh tokens are not exposed to Angular. Raw OIDC protocol logging is disabled, and only a server-side ID token is retained for provider logout. See [authentication configuration](authentication.md).
+Signed synthetic-provider tests cover valid authorization code + PKCE, invalid issuer/audience/signature/lifetime/state/nonce, missing correlation cookie, unknown and exact-subject mismatches, local user/link/version revocation, idle timeout/sliding activity, CSRF rejection and logout replay. Credentials and access/refresh tokens are not exposed to Angular. Raw OIDC protocol logging is disabled, and only a server-side ID token is retained for provider logout. See [authentication configuration](../authentication.md).
 
 The process-local store supports one API instance; restart/eviction invalidates sessions. Actual Okta application registration, MFA allowed/denied outcomes, live logout and expired-session return journey, enrollment/bootstrap administration, local permission policies and production secret/TLS controls remain release work. Native Safari was not tested. The real SQL migration/runtime-security probes were not rerun: there were no schema or SQL-environment changes, and the credential-free gate skips that isolated SQL test. Image scans do not establish database runtime security or production readiness.
 
@@ -443,7 +443,7 @@ The guide was moved from ignored `requirements/agents.md` to root `AGENTS.md` at
 
 Implemented AUTH-03/SEC-07 local permission resolution and server-side session caching, permission attributes/dynamic policies, 401/403 ProblemDetails, Angular guards and filtered navigation. APR-01/APR-04/OFF-08 authority policies separately enforce own/backup delegation, current-revision urgent execution with both grants and a reason, and IT retention permission. All 19 seeded permission keys are exercised for all seven local roles through the real API cookie/authorization pipeline. Provider groups remain excluded; Admin has no wildcard, urgency or retention entitlement by default.
 
-Migration `InvalidateAuthorization` adds six transactional SQL triggers that increment affected users' versions for local authorization changes. EF uses the trigger-compatible SQL write path. Already cached grants are denied on the next protected request after a change; new sign-in is required. The permission join runs at login; subsequent requests retain the local account/link/version check. See [implementation and deployment details](authentication.md#local-rbac--wbs-14).
+Migration `InvalidateAuthorization` adds six transactional SQL triggers that increment affected users' versions for local authorization changes. EF uses the trigger-compatible SQL write path. Already cached grants are denied on the next protected request after a change; new sign-in is required. The permission join runs at login; subsequent requests retain the local account/link/version check. See [implementation and deployment details](../authentication.md#local-rbac).
 
 The complete local `scripts/verify.ps1` gate passed: 8 unit tests, 52 credential-free integration/protocol tests, 12 frontend tests and all 6 Chromium/Firefox/WebKit smoke tests. One SQL-only test was intentionally skipped by that credential-free run and passed separately through `scripts/test-dev-database.ps1`. Backend line coverage: API 94.56%, Infrastructure 96.76%, Core 100%. Frontend statements/branches/functions/lines: 96.03%/92.95%/96.29%/95.58%. Release builds, analyzers, formatting, lint and all existing coverage gates passed. Browser smoke tests exercise the existing home/proxy scaffold; Angular router tests exercise RBAC route denial/allowance and navigation. Native Safari on macOS remains unverified.
 
@@ -459,7 +459,7 @@ The complete `scripts/verify-security.ps1` suite exited 0: working-tree and Git-
 
 This follow-up implements the outstanding 1.4.2.2 behavior rather than waiving its acceptance criterion. Active users with changed authorization versions refresh local permission claims without another provider login. The refresh checks account/link activity and the original validated issuer/subject, reloads the permission union, and rechecks the version before renewing the existing server-side ticket. Changed identity bindings, inactive/revoked accounts/links, unstable concurrent refreshes and database failures fail closed. Unchanged requests do not repeat the permission join. Existing idle expiry, logout replay protection, ID-token retention for logout and strict resource-policy rechecks remain intact. Refresh creates no new login audit event.
 
-WBS 1.5 implements safe ProblemDetails for application errors (including FluentValidation 400, binding errors, auth failures, 404, 429 and 500), bounded correlation IDs, JSON console/rolling-file request logs, aggregate SQL/AD/Entra transport health, explicit mock/unconfigured modes, secret-source validation, production listener configuration, HTTPS redirection, HSTS on HTTPS errors and TLS 1.2/1.3. Only allowlisted safe operational events are emitted; query strings, arbitrary paths, bodies, cookies, tokens, SQL and exception text are excluded. Stable local actor ID accompanies the UPN snapshot. Local `/logs` is private ephemeral tmpfs; persistent production logging and monitoring require deployment configuration. See [API foundation setup and deployment checklist](api-foundation.md).
+WBS 1.5 implements safe ProblemDetails for application errors (including FluentValidation 400, binding errors, auth failures, 404, 429 and 500), bounded correlation IDs, JSON console/rolling-file request logs, aggregate SQL/AD/Entra transport health, explicit mock/unconfigured modes, secret-source validation, production listener configuration, HTTPS redirection, HSTS on HTTPS errors and TLS 1.2/1.3. Only allowlisted safe operational events are emitted; query strings, arbitrary paths, bodies, cookies, tokens, SQL and exception text are excluded. Stable local actor ID accompanies the UPN snapshot. Local `/logs` is private ephemeral tmpfs; persistent production logging and monitoring require deployment configuration. See [API foundation setup and deployment checklist](../api-foundation.md).
 
 The final complete `scripts/verify.ps1` passed: 8 unit tests, 92 credential-free integration/protocol tests, 12 frontend tests and all 6 Chromium/Firefox/WebKit smoke tests. The SQL-only test was skipped by this credential-free gate and passed separately through `scripts/test-dev-database.ps1`; `scripts/test-dev-sql-security.ps1` also passed. Backend line coverage: API 96%, Infrastructure 96.76%, Core 100%. Frontend statements/branches/functions/lines: 96.03%/92.95%/96.29%/95.58%. Release builds, analyzers, lint, formatting and all coverage thresholds passed.
 
@@ -513,7 +513,7 @@ The complete `scripts/verify-security.ps1` passed with Trivy 0.76.2: working-tre
 
 ## WBS 1.7 — Core background worker and retries — November 14, 2026
 
-Implemented on `feature/1.7-background-worker`, based on develop commit `3b10302`. The separate opt-in worker process uses the existing patched .NET backend image without HTTP/OIDC/session services or tenant secrets. No production handlers or privileged directory/helpdesk actions are registered. The helpdesk provider remains deferred. See [background-worker.md](background-worker.md) for configuration and the handler execution contract.
+Implemented on `feature/1.7-background-worker`, based on develop commit `3b10302`. The separate opt-in worker process uses the existing patched .NET backend image without HTTP/OIDC/session services or tenant secrets. No production handlers or privileged directory/helpdesk actions are registered. The helpdesk provider remains deferred. See [background-worker.md](../background-worker.md) for configuration and the handler execution contract.
 
 SQL claims use UPDATE OUTPUT with row/update locks and commit an attempt-history row in the same transaction. New jobs default to four total attempts with 1/4/16-minute retry deadlines. A handler must explicitly identify a known transient result before automatic retry. Unknown/missing/duplicate handlers fail visibly; unexpected exceptions, cancellation, timeout and abandoned claims require reconciliation. Attempt identity and StartedAt fence late completion. Parent request/approval/EHR state is unchanged by infrastructure outcomes. The new WorkerAttempts migration adds the attempt table, updates the new-job default and denies runtime deletion of attempt evidence. Published predecessor migrations are unchanged. Existing persisted retry budgets are preserved.
 

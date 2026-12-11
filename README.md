@@ -4,18 +4,198 @@ DaHub is an employee lifecycle application for organizations that manage onboard
 
 ## Prerequisites
 
-Install Git, **PowerShell 7.3 or newer**, the **.NET 10 SDK** (`global.json`), and **Node.js 26.x with npm 11.x**. Use SQL Server 2022 for persistence and the native security checks. Windows Server 2022 and IIS remain the deployment baseline.
+Install Git, **PowerShell 7.3 or newer**, the **.NET 10 SDK** (`global.json`), and **Node.js 26.x with npm 11.x**. Use SQL Server 2022 for persistence and the native security checks. Development runs natively on Windows, Windows Server 2022 with IIS is the deployment baseline, and GitHub Actions runs the same verification scripts on Ubuntu.
 
-## First setup and daily startup
+## Set up DaHub on a new machine
 
-On a new Windows workstation, generate and trust a development certificate and install frontend dependencies from the lockfile:
+These steps set up DaHub starting from a machine with no OS, no Okta application and no DaHub configuration. Supported hosts:
+
+- **Windows 11** Pro or Enterprise: the development machine.
+- **Windows Server 2022**: the deployment baseline.
+- **Windows Server 2025**: an evaluated alternative, not yet the baseline.
+
+Use synthetic data throughout. The scripts read private values (hostnames, Okta identifiers, secrets and connection files) only from the ignored `.env` file and `.secrets/` directory.
+
+| Step | What | Script or guide |
+| --- | --- | --- |
+| 1 | Install and secure the OS | Manual (below) |
+| 2 | Install the toolchain and SQL Server | Manual, then `./scripts/check-prerequisites.ps1` |
+| 3 | Configure IIS, TLS and the firewall | `./scripts/setup-windows-host.ps1` (elevated) |
+| 4 | Development HTTPS, packages and checks | `./scripts/setup-dev-https.ps1`, `./scripts/verify.ps1` |
+| 5 | Database, migrations and runtime access | `./scripts/setup-sql-server.ps1` (elevated), `./scripts/test-dev-sql-security.ps1`, `./scripts/test-dev-database.ps1` |
+| 6 | Okta application and development settings | Okta admin console, then `./scripts/configure-dev-settings.ps1` |
+| 7 | Start DaHub and bootstrap the first admin | `./scripts/start-local.ps1`, `./scripts/bootstrap-first-admin.ps1` |
+| 8 | Local IIS site | `./scripts/publish-iis-site.ps1` (elevated) |
+| 9 | Worker and notifications | [Background worker](docs/background-worker.md), [Notifications](docs/notifications.md) |
+| 10 | Verify the setup | `./scripts/verify.ps1`, `./scripts/verify-security.ps1`, `./scripts/test-e2e.ps1` |
+
+### 1. Install and secure the OS
+
+1. Install one of the supported editions and apply all Windows updates. Record the build number.
+2. Turn on BitLocker. On Windows Server, add the feature first with `Install-WindowsFeature BitLocker -IncludeAllSubFeature -IncludeManagementTools -Restart`.
+3. Do daily work under a standard account and keep a separate administrator account for elevation only.
+4. Set the hostname, a static address and an internal DNS name, for example `dahub.example.test`. Don't expose the host to the public internet.
+
+These steps stay manual because they depend on your network and hardware.
+
+### 2. Install the toolchain and SQL Server
+
+Install the following from their official publishers:
+
+- Git
+- PowerShell 7.3 or newer, installed **machine-wide** (MSI, or `winget install --id Microsoft.PowerShell --source winget --scope machine`). A Microsoft Store install exists only for the user who installed it, so a separate administrator account can't launch it elevated.
+- the .NET 10 SDK
+- Node.js 26.x with npm 11.x
+- Gitleaks 8.30.1
+- SQL Server 2022, Express or Developer edition. On Server 2025, first confirm in Microsoft's current SQL Server 2022 requirements that it is supported, and which cumulative update it needs.
+
+Also download, but don't run yet, the **.NET 10 ASP.NET Core Hosting Bundle** and **IIS URL Rewrite 2.1**. Step 3 installs them after IIS.
+
+Then clone the repository and check the machine. The check is read-only and fails if a required tool is missing:
+
+```powershell
+git clone <repository-url> DaHub
+cd DaHub
+./scripts/check-prerequisites.ps1
+```
+
+### 3. Configure IIS, TLS and the firewall
+
+In an **elevated** PowerShell 7 window, preview the changes and then apply them:
+
+```powershell
+./scripts/setup-windows-host.ps1 -HostingBundlePath <hosting-bundle.exe> -UrlRewritePath <rewrite_amd64.msi> -WhatIf
+./scripts/setup-windows-host.ps1 -HostingBundlePath <hosting-bundle.exe> -UrlRewritePath <rewrite_amd64.msi>
+```
+
+The script detects Windows 11, Server 2022 or Server 2025 and does the following:
+
+- enables full IIS without Windows Authentication, and stops a newly created Default Web Site;
+- installs the Hosting Bundle after IIS, then URL Rewrite, accepting only installers with a valid Microsoft signature;
+- exports a Schannel registry backup to `%ProgramData%\DaHub\host-backup`, then disables server TLS 1.0 and 1.1;
+- with `-AllowedClients <address-or-subnet>`, adds scoped inbound allow rules for ports 80 and 443. Other Windows Firewall rules remain in effect. Review effective inbound policy before publishing to a network.
+
+If it exits with 3010, restart Windows and run it again until it exits with 0.
+
+### 4. Development HTTPS, packages and checks
+
+From the repository root, as your standard account:
 
 ```powershell
 ./scripts/setup-dev-https.ps1 -Trust
 npm.cmd --prefix src/dahub-web ci
+./scripts/verify.ps1 -InstallBrowsers
 ```
 
-From the repository root, start each service in its own PowerShell 7 terminal:
+### 5. Database, migrations and runtime access
+
+In an **elevated** PowerShell 7 window, as a Windows account that is a SQL Server sysadmin, preview and then run the SQL setup. Pass your standard account as the runtime account:
+
+```powershell
+./scripts/setup-sql-server.ps1 -RuntimeAccount '<DOMAIN-or-COMPUTER>\<standard-user>' -WhatIf
+./scripts/setup-sql-server.ps1 -RuntimeAccount '<DOMAIN-or-COMPUTER>\<standard-user>'
+```
+
+The script, with its helper `scripts/sql/DaHubSql.cs`, does the following:
+
+- restricts SQL Server to `127.0.0.1` on a fixed port (1433 by default), pins a non-exportable certificate and forces encryption, restoring the previous settings if the restart fails;
+- disables the built-in `sa` login and creates the `DaHub` database;
+- applies the checked-in migrations, including `MockProvisioningActions`;
+- grants the runtime account only the `dahub_app_runtime` role, and checks it has no broader rights;
+- writes `sql-server.cer`, `runtime-connection` and `admin-connection` to `.secrets/sql/`. These use Windows authentication, so they contain no passwords.
+
+Set `DAHUB_SQL_INSTANCE` or `DAHUB_SQL_PORT` in `.env` to use another instance or port. Add `-EnableSqlLogins` only on an isolated test instance, because the database test suite creates a SQL login. Then, still elevated, run the SQL checks:
+
+```powershell
+$env:DAHUB_TEST_SQL_CONNECTION_FILE = (Resolve-Path .secrets/sql/admin-connection).Path
+./scripts/test-dev-sql-security.ps1
+./scripts/test-dev-database.ps1
+```
+
+To restore data from another computer instead, see [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer).
+
+### 6. Okta application and development settings
+
+In the Okta admin console, an Okta administrator does the following:
+
+1. Creates an **OIDC Web Application** that uses the authorization code flow.
+2. Registers the sign-in redirect URIs `https://localhost:4200/api/auth/callback` and `https://<iis-host>/api/auth/callback`, and the sign-out redirect URIs `https://localhost:4200/api/auth/signed-out` and `https://<iis-host>/api/auth/signed-out`.
+3. Applies a sign-in policy that **requires MFA**.
+4. Assigns only the intended test users.
+
+Put the private values in ignored files, never in tracked files or on the command line:
+
+- `.env`: `DAHUB_OKTA_ISSUER`, the exact issuer from Okta's metadata, and `DAHUB_OKTA_CLIENT_ID`. Use [.env.example](.env.example) as the template.
+- `.secrets/okta-client-secret`: the client secret on a single line, readable only by your account.
+
+Then, as your standard account, store the database and Okta settings in the API's .NET User Secrets:
+
+```powershell
+./scripts/configure-dev-settings.ps1
+```
+
+Missing Okta inputs disable sign-in in User Secrets, even if it was previously enabled. Use `-DisableOkta` for database-only setup.
+
+[Configure a development tenant](docs/authentication.md#configure-a-development-tenant)
+
+### 7. Start DaHub and bootstrap the first admin
+
+1. Start the services as described in [Daily startup](#daily-startup).
+2. Check that `https://localhost:4200/api/health/ready` returns 200.
+3. Independently verify the first administrator's Okta subject. Save it with the issuer, display name and your verification reference in `.secrets/first-admin.json`. The fields are listed in `scripts/bootstrap-first-admin.ps1`.
+4. As a SQL sysadmin, run the bootstrap once, then delete the JSON file:
+
+   ```powershell
+   ./scripts/bootstrap-first-admin.ps1
+   ```
+
+   Bootstrap only works on an empty identity registry and then retires itself permanently. To check the result later without changing anything, run `./scripts/bootstrap-first-admin.ps1 -VerifyOnly`.
+5. Enroll later users through the authorized enrollment API. [Controlled bootstrap and enrollment](docs/authentication.md#controlled-bootstrap-and-authorized-enrollment)
+
+### 8. Local IIS site
+
+Build as your standard account, then publish from an **elevated** window:
+
+```powershell
+dotnet publish src/DaHub.API -c Release -o artifacts/publish/api
+npm.cmd --prefix src/dahub-web run build
+```
+
+```powershell
+./scripts/publish-iis-site.ps1 -HostName <iis-host> -TrustCertificate -EnableOkta -WhatIf
+./scripts/publish-iis-site.ps1 -HostName <iis-host> -TrustCertificate -EnableOkta
+```
+
+The script does the following:
+
+- creates or updates a dedicated `DaHub` app pool and site under `%ProgramData%\DaHub\iis`, readable only by SYSTEM, Administrators and the pool identity;
+- binds HTTP as redirect-only and HTTPS with a non-exportable lab certificate, or with `-CertificateThumbprint`;
+- copies the runtime connection and the Okta secret into the protected site settings;
+- grants the pool identity the restricted runtime role;
+- requires site-level IIS logging with `-EnableOkta` and removes query strings, cookies, referrers and custom fields from the site's logs;
+- checks the 301 redirect and both health endpoints.
+
+`-HostName` defaults to `DAHUB_IIS_HOSTNAME` in `.env`, then to `localhost`. Publishing requires the HTTP redirect and trusted HTTPS health probes to pass. A lab certificate must already be trusted on the publishing client or be installed there with `-TrustCertificate`. Then complete the HSTS and TLS checks in [IIS deployment](docs/iis-deployment.md).
+
+### 9. Worker and notifications
+
+Start the worker against the migrated database with `dotnet run --project src/DaHub.API --launch-profile Development -- --worker`. Notifications use mock transport by default. [Background worker](docs/background-worker.md) · [Notifications](docs/notifications.md)
+
+### 10. Verify the setup
+
+1. Run `./scripts/verify.ps1`, `./scripts/verify-security.ps1` and `./scripts/test-e2e.ps1`.
+2. Complete the live checks in [Verification and release checks](docs/authentication.md#verification-and-release-checks):
+   - an MFA sign-in, and a sign-in denied by policy;
+   - unknown and revoked identities rejected;
+   - logout, including logout during a provider outage;
+   - a session expiring and returning to the original route.
+3. Note the commit you tested and the result of each check.
+
+Passing local and mock checks doesn't show that a hosted, live-provider or production setup works.
+
+## Daily startup
+
+After setup, start each service in its own PowerShell 7 terminal from the repository root:
 
 ```powershell
 ./scripts/start-local.ps1 -Service Api
@@ -24,16 +204,11 @@ From the repository root, start each service in its own PowerShell 7 terminal:
 
 Open `https://localhost:4200`. Angular forwards `/api/**` to `https://localhost:5081` and verifies the API certificate and hostname. Check `https://localhost:4200/api/health/live` to verify the proxy. Use Ctrl+C in each terminal to stop the services.
 
-For SQL-backed development, point `Database__ConnectionStringFile` to the absolute path of a protected runtime connection file in the API terminal before starting the service. Check `https://localhost:4200/api/health/ready` for HTTP 200 after configuring SQL. Without SQL configuration, liveness remains available and readiness returns 503. [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer) · [Same-origin IIS setup](docs/windows-11-iis-verification.md)
+For SQL-backed development, `./scripts/configure-dev-settings.ps1` points the API to the protected runtime connection file (step 6). Check `https://localhost:4200/api/health/ready` for HTTP 200 after configuring SQL. Without SQL configuration, liveness remains available and readiness returns 503. [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer) · [Same-origin IIS setup](docs/iis-deployment.md)
 
 ## Certificate maintenance
 
-```powershell
-./scripts/check-dev-https.ps1   # Check trust, key pairing and the 14-day renewal window
-./scripts/test-dev-https.ps1    # Windows-only isolated ownership and rollback tests
-```
-
-Stop the native API and frontend before running `./scripts/renew-dev-https.ps1` or `./scripts/remove-dev-https.ps1`. These commands only manage the Windows user's own DaHub development certificate. The 90-day certificate and key are stored in the ACL-protected, ignored `.certs` directory. Renewal stages replacements, preserves the old pair on failure, and removes obsolete trust and private keys. Restart the development services after renewal.
+The development certificate lasts 90 days and is stored in the ACL-protected, ignored `.certs` directory. Check it with `./scripts/check-dev-https.ps1`. Stop the API and frontend before renewing or removing it, then restart them. The [scripts index](scripts/README.md#maintain) lists the certificate scripts.
 
 ## Native verification and security checks
 
@@ -53,7 +228,7 @@ GitHub Actions runs these native scripts. The security job provisions a disposab
 - Set up development sign-in, MFA, first-admin bootstrap and authorized identity enrollment. DaHub uses direct Okta OIDC with a server-side session store for a single API instance. [Authentication and local permissions](docs/authentication.md)
 - Prepare a private organization catalog using the [synthetic seed package](examples/organization-seeds.example.json). In Administration, preview and apply the package with an account that has both `templates.manage` and `users.manage`. [Organization seed upload](docs/open-source.md)
 - Start the optional worker against a configured development database after applying the required migrations, including `MockProvisioningActions`. Notification delivery defaults to mock transport. [Background worker](docs/background-worker.md) · [Notification configuration](docs/notifications.md)
-- Configure logging, dependency health and HTTPS for your hosting environment. [API configuration](docs/api-foundation.md) · [Windows IIS setup](docs/windows-11-iis-verification.md)
+- Configure logging, dependency health and HTTPS for your hosting environment. [API configuration](docs/api-foundation.md) · [Windows IIS setup](docs/iis-deployment.md)
 
 ## Project layout
 
@@ -64,7 +239,9 @@ GitHub Actions runs these native scripts. The security job provisions a disposab
 | `src/DaHub.Infrastructure` | SQL Server persistence, migrations, jobs and notifications |
 | `src/dahub-web` | Angular frontend and browser tests |
 | `tests` | Backend unit and integration tests |
-| `scripts` | Setup, formatting and verification commands |
+| `scripts` | Host setup, prerequisite checks, formatting and verification commands. [Scripts index](scripts/README.md) |
+| `docs` | Setup, architecture and integration guides for each area |
+| `docs/history` | Dated PR and security verification records for this project; not needed to set up or use DaHub |
 
 ## API documentation and quality checks
 

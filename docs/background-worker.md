@@ -1,4 +1,4 @@
-# Core background worker — WBS 1.7
+# Core background worker
 
 The worker runs in a separate process using the .NET 10 backend entry point. It does not start HTTP endpoints, OIDC middleware or session services. It registers the core NotificationRetry handler with Mock delivery by default; lifecycle handlers belong to later approval, provisioning and scheduling tasks. See [notification configuration and evidence](notifications.md). All eight schema job types are supported by the dispatcher; a missing, unknown or multiply registered handler fails visibly with `HandlerUnavailable`. The helpdesk choice remains deferred.
 
@@ -20,7 +20,7 @@ Handlers have a two-minute execution deadline and must cooperate with cancellati
 
 Terminal failures emit structured Critical IT-attention events with job ID and attempt number. Recovery emits an aggregate count. With [worker failure destinations configured](notifications.md#worker-failure-alerts), a terminal failure, exhausted retry or abandoned claim commits its outcome, attempt evidence and IT notification jobs in one SQL transaction. The claim fence prevents a late completion from generating a duplicate alert. The notification worker handles delivery separately. Monitor critical events and the durable failure backlog, including unsuccessful notification jobs. Handler diagnostic codes are allowlisted.
 
-## Handler execution contract — WBS 1.7.3
+## Handler execution contract
 
 Persist a `JobExecutionIdentity` in the job payload: stable ActionKey, RequestId, immutable Revision, EmploymentPeriodId and approved UTC end time for scheduled/expiry work. An action key identifies the logical side effect, survives retries/replacement jobs and must distinguish different steps, revisions and employment periods. Enqueue within the same transaction as the authoritative workflow mutation. Do not put secrets, patient PHI or raw provider responses in payloads or evidence.
 
@@ -28,13 +28,13 @@ Before each external side effect, the handler must use its `IJobExecutionAuthori
 
 Use `IJobResultReconciler` to inspect the external system by the same action key and stable external identifiers before retries. `JobExternalResult` distinguishes Absent, Confirmed and Uncertain and contains only an approved evidence reference and external ID. Confirmed results are reused; an uncertain result requires reconciliation rather than an automatic new write. Provider idempotency keys, durable per-action results and tests for timeout-after-success are mandatory when real handlers are introduced. These interfaces define the integration boundary; they do not implement lifecycle authorization or external reconciliation. No production side-effect handler is registered, and no live directory, license, mailbox or ticket operation was performed.
 
-## Mock provisioning boundary — WBS 1.7.2.2
+## Mock provisioning boundary
 
-`ProvisioningStepHandler` and `SqlProvisioningActions` provide a bounded Sprint 3 seam. Neither API nor WorkerHost registers the handler, its authority resolver or a provider. There is no provisioning endpoint, automatic activation, live adapter or provider credential. `IMockProvisioningProvider` supports only synthetic directory/helpdesk operations; the helpdesk vendor decision remains deferred. Missing handler registration still fails visibly.
+`ProvisioningStepHandler` and `SqlProvisioningActions` provide a bounded integration seam for real provisioning workflows. Neither API nor WorkerHost registers the handler, its authority resolver or a provider. There is no provisioning endpoint, automatic activation, live adapter or provider credential. `IMockProvisioningProvider` supports only synthetic directory/helpdesk operations; the helpdesk vendor decision remains deferred. Missing handler registration still fails visibly.
 
 Apply `MockProvisioningActions` after `NotificationChannels` before using this worker revision: claims now consult that table. The migration adds one durable logical action per step, a case-sensitive unique action key, immutable request/revision/period/initiator/operation/prerequisite binding, job/attempt ownership and bounded result references. SQL enforces identity immutability. Runtime SELECT/INSERT/UPDATE is granted; DELETE is denied. Rolling back removes action evidence. No migration runs automatically; no persistent application database was upgraded for this work.
 
-Sprint 3 must supply the authorized immutable snapshot, real current-authority resolver, initial step selection/dependencies and parent-state aggregation. The seam atomically creates one synthetic step/action/job. It checks request/revision/period and employee-period consistency; the authority contract must validate approval or designated urgent authority, current local permission, cancellation and approved end time. Tests supply synthetic authority, not a production implementation. An action is not authorization. Jobs reference the durable step rather than carry provider requests or authorization in payloads.
+Real provisioning workflows must still supply the authorized immutable snapshot, real current-authority resolver, initial step selection/dependencies and parent-state aggregation. The seam atomically creates one synthetic step/action/job. It checks request/revision/period and employee-period consistency; the authority contract must validate approval or designated urgent authority, current local permission, cancellation and approved end time. Tests supply synthetic authority, not a production implementation. An action is not authorization. Jobs reference the durable step rather than carry provider requests or authorization in payloads.
 
 This slice permits roots and a single previously created prerequisite per action: independent chains, not the full dependency graph/fan-in planner. Incomplete prerequisites prevent claims without consuming attempts. Independent due jobs continue. Current request, approval, resolution and EHR state are never updated by the worker. Urgent execution does not grant approval; a helpdesk result does not establish EHR fulfillment.
 
@@ -46,4 +46,4 @@ The SQL harness explicitly creates replacement jobs to reconcile recovered actio
 
 ## Verification
 
-See the dated WBS 1.7 and 1.7.2.2 entries in `development-security.md` for checks actually executed. SQL probes use a disposable synthetic database, including concurrent claims, retry deadlines/exhaustion, retained attempts, abandoned-claim recovery and rejection of late completion. Credential-free tests do not validate SQL concurrency or live external idempotency. Migration generation alone is not deployment validation.
+See the dated background worker and mock provisioning entries in [`history/development-security.md`](history/development-security.md) for checks actually executed. SQL probes use a disposable synthetic database, including concurrent claims, retry deadlines/exhaustion, retained attempts, abandoned-claim recovery and rejection of late completion. Credential-free tests do not validate SQL concurrency or live external idempotency. Migration generation alone is not deployment validation.

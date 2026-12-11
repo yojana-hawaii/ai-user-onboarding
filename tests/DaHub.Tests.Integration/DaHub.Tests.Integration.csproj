@@ -15,5 +15,6 @@
   <ItemGroup>
     <None Update="Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../scripts/bootstrap-admin.sql" Link="Fixtures/bootstrap-admin.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../scripts/sql/grant-runtime.sql" Link="Fixtures/grant-runtime.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

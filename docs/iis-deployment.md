@@ -1,14 +1,18 @@
-# Windows 11 IIS verification — WBS 1.5.5.1
+# IIS deployment
 
-This procedure verifies DaHub on native Windows 11 IIS. The local deployment uses a dedicated HTTPS site on loopback. IIS installation and site configuration require an elevated Windows session.
+This procedure publishes and verifies DaHub on IIS on Windows 11, Windows Server 2022 or Windows Server 2025. It was verified on a local Windows 11 site on loopback; Windows Server 2022 is the deployment baseline. IIS installation and site configuration require an elevated Windows session.
 
 ## Prepare the local site
+
+`./scripts/publish-iis-site.ps1` automates steps 1–5 below (after `./scripts/setup-windows-host.ps1`); this section records what it must satisfy.
 
 1. In an elevated Windows session, enable IIS Web Server and its management
    console. Install the matching .NET 10 Hosting Bundle **after** IIS so the
    ASP.NET Core Module is registered. Use [Microsoft's IIS hosting guidance](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/?view=aspnetcore-10.0).
    This is full IIS, not IIS Express. Do not enable Windows Authentication or
-   install an application-local-password path.
+   install an application-local-password path. `./scripts/setup-windows-host.ps1`
+   performs this step on Windows 11, Server 2022 or Server 2025, and also disables
+   server TLS 1.0 and 1.1. [Set up DaHub on a new machine](../README.md#set-up-dahub-on-a-new-machine)
 2. Select a dedicated local test hostname. Inspect existing port 80/443 bindings
    before adding a site; do not replace an existing site or expose the site to
    the public network. Keep host firewall access limited to the test client.
@@ -20,6 +24,8 @@ This procedure verifies DaHub on native Windows 11 IIS. The local deployment use
    Angular production output using the existing pinned tooling. Use a dedicated
    app pool/site with narrowly scoped filesystem/log permissions and protected
    configuration. Host the frontend/API on the intended same HTTPS origin.
+   Okta publishing requires site-level IIS logging. The publisher configures
+   W3C logging for the site and clears query, cookie, referrer and custom fields.
    Follow the [API foundation checklist](api-foundation.md) and authentication
    boundaries; do not use the Angular development server for this verification.
 5. Bind HTTP 80 and HTTPS 443 for the test hostname. Under IIS, TLS terminates at
@@ -49,15 +55,14 @@ with `includeSubDomains`, TLS 1.2 success and TLS 1.0/1.1 rejection at the actua
 IIS listener, and the published frontend with no mixed-content/certificate
 warnings. Use a controlled lab hostname whose subdomains are safe for HSTS.
 
-Keep local evidence in ignored tool output. Do not mark WBS 1.5.5.1 Completed
-until its own local criteria pass. Previous Linux/TestServer evidence remains
-useful implementation evidence but does not substitute for this IIS run.
+Keep local evidence in ignored tool output, never in tracked files. Treat the
+local site as verified only after every check above passes. Tests that use an
+in-memory test server do not substitute for this IIS run.
 
 ## Deployment handoff
 
-WBS 1.10.2 retains actual Server 2022 certificate/bindings, redirect/HSTS/TLS,
-same-origin frontend and certificate replacement/recovery checks, along with its
-existing web/worker restart and SQL-connectivity acceptance. It depends on 1.5.5
-and 1.10.1. Local Windows 11 verification does not close deployment or release
-acceptance. No production/provider action, schema change or migration is part of
-this documentation update.
+A Windows Server 2022 deployment repeats these checks on the real host:
+certificate and bindings, redirect, HSTS and TLS, same-origin frontend, and
+certificate replacement and recovery. It also confirms that the web app and
+worker restart cleanly and connect to SQL. A local Windows 11 run does not stand
+in for the deployment checks.
