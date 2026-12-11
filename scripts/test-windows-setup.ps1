@@ -50,6 +50,60 @@ try {
     }
 }
 
+Assert-DaHubIisSiteLogging 'Site'
+Assert-DaHubIisSiteLogging '0'
+foreach ($mode in 'CentralW3C', '2', 'CentralBinary', '1', '') {
+    Assert-Rejected { Assert-DaHubIisSiteLogging $mode } 'requires site-level IIS logging'
+}
+Write-Output 'PASS: Okta publishing accepts site logging and rejects centralized or unknown logging modes.'
+
+$settingsFixture = Join-Path $testParent ('dahub-settings-test-' + [guid]::NewGuid())
+$oldAppData = $env:APPDATA
+try {
+    $fixtureScripts = Join-Path $settingsFixture 'scripts'
+    $fixtureProject = Join-Path $settingsFixture 'src/DaHub.API'
+    $fixtureSecrets = Join-Path $settingsFixture '.secrets'
+    $env:APPDATA = Join-Path $settingsFixture 'appdata'
+    $secretId = 'dahub-settings-test-' + [guid]::NewGuid()
+    $store = Join-Path $env:APPDATA "Microsoft/UserSecrets/$secretId"
+    New-Item -ItemType Directory -Path $fixtureScripts, $fixtureProject, $store -Force | Out-Null
+    foreach ($name in 'configure-dev-settings.ps1', 'dahub-env.ps1') {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $fixtureScripts
+    }
+    Protect-DaHubDirectory $fixtureSecrets -ModifyAccounts @($caller.Name)
+    [IO.File]::WriteAllText((Join-Path $fixtureProject 'DaHub.API.csproj'), @"
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup><TargetFramework>net10.0</TargetFramework><UserSecretsId>$secretId</UserSecretsId></PropertyGroup>
+</Project>
+"@)
+    $savedSettings = Join-Path $store 'secrets.json'
+    [IO.File]::WriteAllText($savedSettings, '{"Okta:Enabled":"true","Okta:ClientSecretFile":"synthetic-old-path"}')
+    $configure = Join-Path $fixtureScripts 'configure-dev-settings.ps1'
+    & $configure
+    $settings = Get-Content -LiteralPath $savedSettings -Raw | ConvertFrom-Json -AsHashtable
+    if ($settings['Okta:Enabled'] -ne 'false') { throw 'Missing inputs left Okta enabled.' }
+
+    [IO.File]::WriteAllText((Join-Path $settingsFixture '.env'), "DAHUB_OKTA_ISSUER=https://example.test/oauth2/default`nDAHUB_OKTA_CLIENT_ID=synthetic-client`n")
+    [IO.File]::WriteAllText((Join-Path $fixtureSecrets 'okta-client-secret'), 'synthetic-test-secret')
+    & $configure
+    $settings = Get-Content -LiteralPath $savedSettings -Raw | ConvertFrom-Json -AsHashtable
+    if ($settings['Okta:Enabled'] -ne 'true' -or $settings['Okta:ClientSecretFile'] -ne '' -or
+        $settings['Okta:ClientSecret'] -ne 'synthetic-test-secret') {
+        throw 'Complete input did not leave exactly one effective Okta secret source.'
+    }
+    Write-Output 'PASS: native setup disables stale Okta settings and clears the old file source when re-enabled.'
+} finally {
+    $env:APPDATA = $oldAppData
+    if (Test-Path -LiteralPath $settingsFixture) {
+        $resolved = (Resolve-Path -LiteralPath $settingsFixture).Path
+        if ($resolved -ne [IO.Path]::GetFullPath($settingsFixture) -or
+            -not $resolved.StartsWith([IO.Path]::GetFullPath($testParent) + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'The settings fixture escaped its test directory.'
+        }
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}
+
 $pool = [pscustomobject]@{
     Name = 'DaHubTest'
     ProcessModel = [pscustomobject]@{ IdentityType = 'ApplicationPoolIdentity' }

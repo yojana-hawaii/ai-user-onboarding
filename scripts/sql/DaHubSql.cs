@@ -17,8 +17,8 @@ try
         case ["prepare", var server, var certificate, var database]:
             await PrepareAsync(Connect(server, certificate, "master"), database);
             return 0;
-        case ["grant", var server, var certificate, var database, .. var accounts] when accounts.Length > 0:
-            await GrantAsync(Connect(server, certificate, database), accounts);
+        case ["grant", var server, var certificate, var database, var grantBatch, .. var accounts] when accounts.Length > 0:
+            await GrantAsync(Connect(server, certificate, database), grantBatch, accounts);
             return 0;
         case ["bootstrap", var server, var certificate, var database, var input, var batch, var issuer]:
             await BootstrapAsync(Connect(server, certificate, database), input, batch, issuer, execute: true);
@@ -92,8 +92,9 @@ static async Task PrepareAsync(SqlConnectionStringBuilder builder, string databa
     Console.WriteLine($"Encrypted sysadmin connection verified; built-in sa login disabled; database {state}.");
 }
 
-static async Task GrantAsync(SqlConnectionStringBuilder builder, string[] accounts)
+static async Task GrantAsync(SqlConnectionStringBuilder builder, string grantBatchPath, string[] accounts)
 {
+    var grantBatch = await File.ReadAllTextAsync(grantBatchPath);
     await using var connection = new SqlConnection(builder.ConnectionString);
     await connection.OpenAsync();
     foreach (var account in accounts)
@@ -104,40 +105,9 @@ static async Task GrantAsync(SqlConnectionStringBuilder builder, string[] accoun
         }
 
         await using var command = connection.CreateCommand();
-        command.CommandText = """
-            IF OBJECT_ID(N'dahub_ita.__EFMigrationsHistory') IS NULL OR DATABASE_PRINCIPAL_ID(N'dahub_app_runtime') IS NULL
-                THROW 51000, 'Apply the DaHub migrations before granting runtime access.', 1;
-            DECLARE @sql nvarchar(max);
-            IF SUSER_ID(@account) IS NULL
-            BEGIN
-                SET @sql = N'CREATE LOGIN ' + QUOTENAME(@account) + N' FROM WINDOWS;';
-                EXEC (@sql);
-            END
-            IF DATABASE_PRINCIPAL_ID(@account) IS NULL
-            BEGIN
-                SET @sql = N'CREATE USER ' + QUOTENAME(@account) + N' FOR LOGIN ' + QUOTENAME(@account) + N';';
-                EXEC (@sql);
-            END
-            IF IS_ROLEMEMBER(N'dahub_app_runtime', @account) = 0
-            BEGIN
-                SET @sql = N'ALTER ROLE [dahub_app_runtime] ADD MEMBER ' + QUOTENAME(@account) + N';';
-                EXEC (@sql);
-            END
-            EXECUTE AS LOGIN = @account;
-            SELECT CASE WHEN IS_SRVROLEMEMBER(N'sysadmin') = 0
-                            AND IS_ROLEMEMBER(N'db_owner') = 0
-                            AND IS_ROLEMEMBER(N'dahub_app_runtime') = 1
-                            AND HAS_PERMS_BY_NAME(N'dahub_ita.__EFMigrationsHistory', 'OBJECT', 'SELECT') = 1
-                            AND HAS_PERMS_BY_NAME(N'dahub_ita.AuditLog', 'OBJECT', 'UPDATE') = 0
-                            AND HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'ALTER') = 0
-                        THEN 1 ELSE 0 END;
-            REVERT;
-            """;
+        command.CommandText = grantBatch;
         command.Parameters.Add("@account", SqlDbType.NVarChar, 128).Value = account;
-        if (await command.ExecuteScalarAsync() is not 1)
-        {
-            throw new InvalidOperationException($"{account} does not have the expected restricted runtime permissions. Remove any broader SQL roles from it.");
-        }
+        await command.ExecuteNonQueryAsync();
 
         Console.WriteLine($"{account}: restricted dahub_app_runtime access verified.");
     }

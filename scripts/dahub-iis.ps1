@@ -1,5 +1,11 @@
 #Requires -Version 7.0
 
+function Assert-DaHubIisSiteLogging([string]$Mode) {
+    if ($Mode -notin @('Site', '0')) {
+        throw 'Okta publishing requires site-level IIS logging. Centralized IIS logs cannot be redacted by this script.'
+    }
+}
+
 function Assert-DaHubDedicatedPool($Manager, $Pool, [string]$SiteName) {
     if ($Pool.ProcessModel.IdentityType -ne 'ApplicationPoolIdentity') {
         throw "IIS pool '$($Pool.Name)' must use ApplicationPoolIdentity. Choose a dedicated -PoolName."

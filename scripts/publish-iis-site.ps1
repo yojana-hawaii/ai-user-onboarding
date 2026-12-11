@@ -21,6 +21,7 @@ Safe to run again: it updates the files, web.config, bindings and protected sett
 - With -EnableOkta, reads DAHUB_OKTA_ISSUER and DAHUB_OKTA_CLIENT_ID from .env and the secret
   from .secrets/okta-client-secret. Register https://<host>/api/auth/callback and
   https://<host>/api/auth/signed-out in Okta first.
+  Requires site-level IIS logging so DaHub can redact authentication request data.
 The host name can come from DAHUB_IIS_HOSTNAME in .env.
 #>
 [CmdletBinding(SupportsShouldProcess)]
@@ -80,6 +81,9 @@ $configPath = Join-Path $SiteRoot 'config'
 $logsPath = Join-Path $SiteRoot 'logs'
 $manager = [Microsoft.Web.Administration.ServerManager]::new()
 try {
+    $appHost = $manager.GetApplicationHostConfiguration()
+    $logMode = [string]$appHost.GetSection('system.applicationHost/log').GetAttributeValue('centralLogFileMode')
+    if ($okta) { Assert-DaHubIisSiteLogging $logMode }
     $site = $manager.Sites[$SiteName]
     if ($site -and $site.Applications['/'].VirtualDirectories['/'].PhysicalPath -ne $sitePath) {
         throw "An IIS site named '$SiteName' already exists at another path. Choose another -SiteName."
@@ -228,14 +232,17 @@ $variables
         [void]$site.Bindings.Add(($info -f 80), 'http')
         [void]$site.Bindings.Add(($info -f 443), $certificate.GetCertHash(), 'My', $sslFlags)
     }
-    $appHost = $manager.GetApplicationHostConfiguration()
     $anonymous = $appHost.GetSection('system.webServer/security/authentication/anonymousAuthentication', $SiteName)
     $anonymous['enabled'] = $true
     $anonymous['userName'] = ''
     $windows = $appHost.GetSection('system.webServer/security/authentication/windowsAuthentication', $SiteName)
     $windows['enabled'] = $false
-    $logMode = $appHost.GetSection('system.applicationHost/log').GetAttributeValue('centralLogFileMode').ToString()
-    if ($logMode -notin @('Individual', '0')) { Write-Warning 'IIS uses centralized logging. Remove query strings and cookies from that log configuration.' }
+    if ($okta) {
+        $site.LogFile.LogFormat = 'W3C'
+        $site.LogFile.GetChildElement('customFields').GetCollection().Clear()
+    } elseif ($logMode -notin @('Site', '0')) {
+        Write-Warning 'IIS uses centralized logging. Site log redaction does not apply to centralized logs.'
+    }
     $flags = $site.LogFile.LogExtFileFlags
     $redacted = [Enum]::Parse($flags.GetType(), 'UriQuery, Cookie, Referer')
     $site.LogFile.LogExtFileFlags = [Enum]::ToObject($flags.GetType(), ([int]$flags -band (-bnot [int]$redacted)))
@@ -249,7 +256,7 @@ $variables
 if ($useDatabase) {
     $server = [regex]::Match([IO.File]::ReadAllText($runtimeConnection), 'Data Source=([^;]+)').Groups[1].Value
     $database = [regex]::Match([IO.File]::ReadAllText($runtimeConnection), 'Initial Catalog=([^;]+)').Groups[1].Value
-    Invoke-DaHubSql @('grant', $server, $sqlCertificate, $database, $poolAccount)
+    Invoke-DaHubSql @('grant', $server, $sqlCertificate, $database, (Join-Path $PSScriptRoot 'sql/grant-runtime.sql'), $poolAccount)
 }
 
 # --- Start and check ----------------------------------------------------------------------

@@ -24,6 +24,8 @@ This procedure publishes and verifies DaHub on IIS on Windows 11, Windows Server
    Angular production output using the existing pinned tooling. Use a dedicated
    app pool/site with narrowly scoped filesystem/log permissions and protected
    configuration. Host the frontend/API on the intended same HTTPS origin.
+   Okta publishing requires site-level IIS logging. The publisher configures
+   W3C logging for the site and clears query, cookie, referrer and custom fields.
    Follow the [API foundation checklist](api-foundation.md) and authentication
    boundaries; do not use the Angular development server for this verification.
 5. Bind HTTP 80 and HTTPS 443 for the test hostname. Under IIS, TLS terminates at

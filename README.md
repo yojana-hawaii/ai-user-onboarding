@@ -134,6 +134,8 @@ Then, as your standard account, store the database and Okta settings in the API'
 ./scripts/configure-dev-settings.ps1
 ```
 
+Missing Okta inputs disable sign-in in User Secrets, even if it was previously enabled. Use `-DisableOkta` for database-only setup.
+
 [Configure a development tenant](docs/authentication.md#configure-a-development-tenant)
 
 ### 7. Start DaHub and bootstrap the first admin
@@ -170,7 +172,7 @@ The script does the following:
 - binds HTTP as redirect-only and HTTPS with a non-exportable lab certificate, or with `-CertificateThumbprint`;
 - copies the runtime connection and the Okta secret into the protected site settings;
 - grants the pool identity the restricted runtime role;
-- removes query strings, cookies and referrers from the site's IIS logs;
+- requires site-level IIS logging with `-EnableOkta` and removes query strings, cookies, referrers and custom fields from the site's logs;
 - checks the 301 redirect and both health endpoints.
 
 `-HostName` defaults to `DAHUB_IIS_HOSTNAME` in `.env`, then to `localhost`. Publishing requires the HTTP redirect and trusted HTTPS health probes to pass. A lab certificate must already be trusted on the publishing client or be installed there with `-TrustCertificate`. Then complete the HSTS and TLS checks in [IIS deployment](docs/iis-deployment.md).

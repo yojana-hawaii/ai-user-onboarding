@@ -4,6 +4,11 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Windows setup review follow-up — December 10, 2026
+
+- Integrates current develop into PR #103 and preserves the newer local IIS and Okta acceptance record and dependency history. The database guide now refers to EF Core 10.0.15.
+- With Okta enabled, IIS publishing requires site logging and uses W3C redaction on the DaHub site. Native setup explicitly disables sign-in if inputs are missing and clears the persisted file key atomically when writing the inline key. The SQL setup grant checks the login's effective role and permission sources within a transaction.
+
 ### Sprint 1 setup from a new machine — December 9, 2026
 
 - The README adds a 10-step guide for rebuilding Sprint 1 on Windows 11, Windows Server 2022 (baseline) or Windows Server 2025 (evaluated). New organization-neutral scripts replace private local helpers:
@@ -21,8 +26,25 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
   - The database and the test-created login were removed.
 - **Repository tidy-up.** Duplicate `.gitignore` entries were removed; the ignored file set is unchanged. This log and the dated security records moved to `docs/history/`, so `docs/` holds only the current guides. The README setup section is renamed **Set up DaHub on a new machine** and no longer refers to internal sprints or tracker tasks. A new `scripts/README.md` groups the scripts by purpose. `development-toolchain.md` moved to `docs/history/`, WBS IDs and sprint references were removed from the guides, the IIS guide was renamed `docs/iis-deployment.md`, and overlapping README startup and certificate sections were shortened. All 134 local Markdown links and anchors resolve.
 - **Setup script hardening.** Protected directories now set and verify ACLs through .NET, refuse links and junctions, and re-protect existing secret files. IIS publishing refuses a shared or non-ApplicationPoolIdentity pool, waits for the pool to stop and start, and fails unless the 301 redirect and trusted HTTPS health checks return the expected status. Firewall wording states that the scoped allow rules do not override other rules. The new `test-windows-setup.ps1` passed on Windows 11 (temporary ACL fixture, pool and firewall fakes, probe fixture) and left no fixtures behind. All scripts parse. These changes were not re-run elevated against real IIS or SQL Server.
-- **Security gate, December 10.** With the local Gitleaks 8.30.1 copy on PATH, `./scripts/verify-security.ps1` found no leaks in the working tree or 189 commits, then failed the NuGet audit: `Microsoft.Bcl.Cryptography` 10.0.2 has high-severity advisory GHSA-jhxf-6qff-p2jg. This branch predates develop PR #104, which pins the patched package; rebasing onto develop is required before this PR can pass.
-- **Not run.** The real IIS publish was not run, to avoid changing the existing local site. `./scripts/verify-security.ps1` was not run because Gitleaks is not installed on this machine. `./scripts/verify.ps1` was not run, because no application code or build input changed. Hosted **Build, test and format** and **Security checks** on the PR head are the gate for this change.
+- **Security gate, December 10.** With the local Gitleaks 8.30.1 copy on PATH, `./scripts/verify-security.ps1` found no leaks in the working tree or 189 commits, then failed the NuGet audit: `Microsoft.Bcl.Cryptography` 10.0.2 has high-severity advisory GHSA-jhxf-6qff-p2jg. This check ran before the branch integrated the patched package from develop PR #104.
+- **Not run.** The real IIS publish was not run, to avoid changing the existing local site. `./scripts/verify.ps1` was not run, because no application code or build input changed. Hosted **Build, test and format** and **Security checks** on the PR head are the gate for this change.
+
+### Aligned Angular, Prettier and EF Core updates — December 10, 2026
+
+- Applies the updates from [PR #100](https://github.com/yojana-hawaii/ai-user-onboarding/pull/100), [PR #101](https://github.com/yojana-hawaii/ai-user-onboarding/pull/101) and [PR #102](https://github.com/yojana-hawaii/ai-user-onboarding/pull/102) on the `develop` baseline. Angular framework and compiler packages move to 22.3.2, the matching Angular CLI and builder release is 22.3.1, and Prettier resolves to 3.10.2 in the regenerated lockfile.
+- EF Core SqlServer, Design and InMemory resolve at 10.0.15. Audited restore and the Release build passed. EF detected no pending model changes. Package auditing, peer resolution and coverage gates remain enabled.
+
+### Microsoft.Bcl.Cryptography advisory — December 9, 2026
+
+- The develop push run for PR #98 merge `8483a67` passed Security checks and failed Build, test and format at NuGet restore with NU1903 for `Microsoft.Bcl.Cryptography` 10.0.2. [Develop push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/48516295879)
+- The API explicitly references 10.0.16, the patched .NET 10 version for [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg). Audited restore resolved 10.0.16 in the API and integration test projects. NuGet audit and warnings-as-errors remain enabled.
+
+### Okta evidence and native User Secrets — December 6, 2026
+
+- AGENTS.md records the December 3–4 live Okta checks for logout, idle reauthentication, MFA denial and the internal IIS hostname, plus the native Development credential and readiness results. The authentication guide makes .NET User Secrets the native Development source for the Okta client secret and keeps the protected secret file for IIS. The API secrets guidance links to it.
+- The change targets `develop` and affects Markdown only. Whitespace checks passed and the referenced project path exists. No application code, configuration or Okta tenant setting changed.
+- Gitleaks was not installed on the preparing workstation, so `./scripts/verify-security.ps1` was not run locally. Hosted **Build, test and format** and **Security checks** on the PR head are the verification for this change.
+- December 9 review follow-up for PR #98. The native User Secrets instructions remove the persisted file setting after saving the inline secret. The documented commands passed migration, rerun, and empty-source checks using an isolated store with synthetic inputs. The project status records the December 8 Windows 11 IIS and live Okta acceptance at develop `35f8252`, with the earlier accepted idle-expiry run and the open Server 2022 deployment checks recorded separately.
 
 ### Microsoft.NET.Test.Sdk 18.11.0 on develop — December 7, 2026
 

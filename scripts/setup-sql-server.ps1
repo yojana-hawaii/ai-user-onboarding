@@ -164,7 +164,9 @@ try {
     Remove-Item -LiteralPath $migration -ErrorAction SilentlyContinue
 }
 
-if ($RuntimeAccount) { Invoke-DaHubSql (@('grant', $server, $certificateFile, $Database) + $RuntimeAccount) }
+if ($RuntimeAccount) {
+    Invoke-DaHubSql (@('grant', $server, $certificateFile, $Database, (Join-Path $PSScriptRoot 'sql/grant-runtime.sql')) + $RuntimeAccount)
+}
 
 # --- 5. Connection files --------------------------------------------------------------
 [IO.File]::WriteAllText((Join-Path $secrets 'runtime-connection'), (New-DaHubConnectionString $server $Database $certificateFile))

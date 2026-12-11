@@ -9,8 +9,8 @@ Reads private values from the ignored files, never from the command line:
   .env                         DAHUB_OKTA_ISSUER, DAHUB_OKTA_CLIENT_ID
   .secrets/okta-client-secret  Okta client secret (one line)
   .secrets/sql/runtime-connection
-The client secret is passed to dotnet user-secrets through standard input. Without the Okta
-values, sign-in stays disabled and only the database setting is stored.
+The client secret is passed to dotnet user-secrets through standard input. Missing Okta
+inputs or -DisableOkta explicitly disable sign-in in User Secrets.
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -21,7 +21,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'dahub-env.ps1')
 $project = Join-Path $script:DaHubRoot 'src/DaHub.API/DaHub.API.csproj'
-$settings = [ordered]@{}
+$settings = [ordered]@{ 'Okta:Enabled' = 'false' }
 
 $connection = Join-Path $script:DaHubRoot '.secrets/sql/runtime-connection'
 if (Test-Path -LiteralPath $connection -PathType Leaf) { $settings['Database:ConnectionStringFile'] = $connection }
@@ -30,9 +30,7 @@ else { Write-Warning 'No .secrets/sql/runtime-connection yet. Run ./scripts/setu
 $issuer = Get-DaHubSetting 'DAHUB_OKTA_ISSUER'
 $clientId = Get-DaHubSetting 'DAHUB_OKTA_CLIENT_ID'
 $secretFile = Join-Path $script:DaHubRoot '.secrets/okta-client-secret'
-if ($DisableOkta) {
-    $settings['Okta:Enabled'] = 'false'
-} elseif ($issuer -and $clientId -and (Test-Path -LiteralPath $secretFile -PathType Leaf)) {
+if (-not $DisableOkta -and $issuer -and $clientId -and (Test-Path -LiteralPath $secretFile -PathType Leaf)) {
     $uri = $null
     if (-not [uri]::TryCreate($issuer, [UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -ne 'https' -or $issuer.EndsWith('/')) {
         throw 'DAHUB_OKTA_ISSUER must be the exact HTTPS issuer without a trailing slash.'
@@ -45,20 +43,17 @@ if ($DisableOkta) {
     $settings['Okta:ClientId'] = $clientId
     $settings['Okta:PublicOrigin'] = $PublicOrigin
     $settings['Okta:ClientSecret'] = $secret
+    # Clear a persisted file setting in the same update that sets the inline secret.
+    $settings['Okta:ClientSecretFile'] = ''
     Remove-Variable secret
-} else {
-    Write-Warning 'Okta is not configured: set DAHUB_OKTA_ISSUER and DAHUB_OKTA_CLIENT_ID in .env and save the secret to .secrets/okta-client-secret.'
+} elseif (-not $DisableOkta) {
+    Write-Warning 'Missing Okta inputs. Sign-in will be disabled in User Secrets.'
 }
 
-if (-not $settings.Count) { return }
 if ($PSCmdlet.ShouldProcess('DaHub API User Secrets', 'Set ' + (($settings.Keys | Where-Object { $_ -ne 'Okta:ClientSecret' }) + $(if ($settings.Contains('Okta:ClientSecret')) { 'Okta:ClientSecret (hidden)' })) -join ', ')) {
     # JSON through standard input keeps the secret out of the process command line.
     $settings | ConvertTo-Json -Compress | dotnet user-secrets set --project $project | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'dotnet user-secrets set failed.' }
-    if ($settings.Contains('Okta:ClientSecret')) {
-        # The API requires exactly one secret source.
-        dotnet user-secrets remove 'Okta:ClientSecretFile' --project $project | Out-Null
-    }
     $settings.Clear()
     Write-Host 'Development settings stored. Clear any Okta__* or Database__* environment overrides, then run ./scripts/start-local.ps1 -Service Api.'
 }

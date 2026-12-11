@@ -34,7 +34,7 @@ No real directory endpoints are configured by this implementation. Validate live
 
 ## Secrets and deployment checklist
 
-Standard ASP.NET configuration loads Development user secrets for ID `dahub-api-development` and environment variables. Never run `user-secrets list` on real credentials in captured output. Prefer ignored, ACL-protected secret files with read access limited to the intended process identity. User secrets are a local development convenience and are stored without encryption.
+Standard ASP.NET configuration loads Development user secrets for ID `dahub-api-development` and environment variables. Never run `user-secrets list` on real credentials in captured output. Native Development stores the Okta client secret in user secrets, as described in [Authentication](authentication.md#configure-a-development-tenant). For IIS and deployment, prefer ignored, ACL-protected secret files with read access limited to the intended process identity. User secrets are a local development convenience and are stored without encryption.
 
 | Configuration/environment name | Purpose |
 | --- | --- |

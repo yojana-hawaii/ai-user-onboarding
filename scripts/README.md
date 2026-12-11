@@ -51,6 +51,7 @@ You don't run these directly.
 | `dahub-env.ps1` | Shared helpers for the setup scripts. |
 | `dahub-iis.ps1` | IIS pool validation, firewall rules and publish checks. |
 | `sql/DaHubSql.cs` | SQL helper run by `setup-sql-server.ps1`, `publish-iis-site.ps1` and `bootstrap-first-admin.ps1`. |
+| `sql/grant-runtime.sql` | Grants and checks restricted runtime access for SQL setup and IIS, and is exercised on a disposable database. |
 | `bootstrap-admin.sql` | The one-time first-admin batch run by `bootstrap-first-admin.ps1`. |
 | `manage-dev-https.ps1` | The certificate logic behind the `*-dev-https.ps1` scripts. |
 | `initialize-verification-npm.ps1` | Prepares the pinned npm copy used by the verification and formatting scripts. |
