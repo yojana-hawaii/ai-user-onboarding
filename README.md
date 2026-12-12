@@ -1,308 +1,267 @@
-# DaHub development workspace
+# DaHub
 
-Angular frontend, ASP.NET Core API, domain/infrastructure libraries and tests. All 32 first-release schema tables, Okta sign-in/server-side sessions, local permission policies and the API foundation are implemented. Employee workflows and live deployment/provider acceptance remain subsequent work.
-
-## Open-source goal and current readiness
-
-Our goal is to publish DaHub as a reusable, organization-neutral open-source employee-lifecycle project. Keep organization catalogs in private deployment packages, load them through the validated seed upload, and use synthetic identities and examples in the shared source. Preserve the existing security, authorization, audit and verification gates.
-
-The November 15, 2026 audit of main `2c693cd1f8656966e290b990def8ec410ba12d7a` confirmed that GitHub already exposes the repository publicly. That visibility is an observed state, not completion of open-source preparation; the audit did not change it. Current source is cleaned, but older commits/branches/retained PR refs still contain organization branding, location seeds and private project references. Some older PR bodies retain private workspace links, and historical author metadata includes a personal email address. Do not copy those values into new public documentation.
-
-Before broader release, complete the open-source workstream: decide the authorized history/publication approach and exposure handling; sanitize historical and PR metadata surfaces; confirm ownership and the intended existing GPL v3 licensing; establish private vulnerability reporting in SECURITY.md; and repeat source/history/metadata/log checks on the final release revision. A clean snapshot does not erase earlier public copies. Track these as the separate Notion OS workstream; existing sprint scope and estimates are unchanged.
-
-The audit detected no secrets in exact-main files, fetched history, PR/comment text or all 80 retained CI log archives. This is dated, pattern-based evidence, not proof of complete sanitization. Source publication does not establish production readiness: first-admin enrollment, operational catalog approval, live-provider validation, multi-instance sessions, native Safari and workflow/deployment acceptance remain open. See [the open-source release boundary](docs/open-source.md#migration-compatibility-and-release-boundary). These goal/tracker updates do not authorize visibility changes, history rewrites, remote cleanup, a new repository, deployment or tenant/provider actions.
-
-Organization catalogs are loaded explicitly through the [organization seed upload](docs/open-source.md). Public migrations contain no organization locations; existing installations retain their data. Start with [the synthetic package](examples/organization-seeds.example.json) and keep operational packages in the Git-ignored `organization-data/` directory. Both `templates.manage` and `users.manage` are required to preview/apply. Public release still requires a decision and review of historical publication surfaces; this cleanup does not rewrite Git history or publish the repository.
-
-Organization-seed local verification (November 14, 2026): full functional gate passed with 28 unit, 165 credential-free integration/protocol, 19 frontend and 9 three-engine browser tests, with coverage thresholds satisfied. Separate disposable SQL/runtime/API tests and SQL security checks passed. The full security gate passed with no source/history secrets, no NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in all four images. See the [verification scope and remaining release work](docs/development-security.md#organization-neutral-source-and-seed-upload--november-14-2026). No persistent migration, publication or live-provider action occurred.
-
-The November 14 preparation snapshot recorded uncommitted `feature/1.2.3.4-organization-seeds` changes and six reconciled Notion WBS records. That publication state is historical: PR #31 subsequently merged into develop, and approved exact-tree PR #33 promoted the verified tree to main after conflicted PR #32 was closed. PR and main checks passed; operational acceptance remains open. See the [preparation record](docs/development-security.md#organization-seed-pre-pr-preparation--november-14-2026) and the dated promotion completion notes below.
-
-See [Okta setup and session security](docs/authentication.md) to configure the opt-in sign-in integration, enroll verified identities and validate MFA in your tenant. The server-side session store supports one API instance and invalidates sessions on restart; live tenant validation remains required.
-
-WBS 1.2.2.3 now enforces verified-worker profile completeness and required primary assignments on tracked persistence writes, including later edits/removals. PendingHR imports may remain incomplete; lifecycle request writes require HR verification. A null manager with the HR attestation records the confirmed no-manager case. See the [profile guard and transaction contract](docs/database-foundation.md#verified-worker-profile-guard--wbs-1223). Authorized HR endpoints and verification auditing remain subsequent workflow work.
-
-November 14 profile validation: the full local functional gate, separate disposable SQL/SQL-security checks and redacted working-tree secret scan passed. Results: 28 unit, 146 credential-free integration, 12 frontend and 6 Chromium/Firefox/WebKit tests; coverage thresholds passed. The subsequent full pre-PR security gate passed: no source/history leaks, no NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in all four images. See [verification scope](docs/development-security.md#wbs-1223--verified-worker-profiles--november-14-2026); no schema migration or external action was executed.
+DaHub is an employee lifecycle application for organizations that manage onboarding, offboarding and access to internal systems. It uses an Angular frontend, an ASP.NET Core API, SQL Server persistence and a separate background worker. The current development baseline provides sign-in, local permissions, an administrative seed importer, and the job and notification infrastructure. Employee workflow screens have navigation placeholders while workflow execution and live provisioning are under development.
 
 ## Prerequisites
 
-Docker Desktop running Linux containers, Git and **PowerShell 7**. No workstation .NET SDK, Node.js or npm installation is required. Production remains Windows Server 2022 / SQL Server 2022; Windows-specific integrations need separate validation.
+Install Git, **PowerShell 7.3 or newer**, the **.NET 10 SDK** (`global.json`), and **Node.js 26.x with npm 11.x**. Use SQL Server 2022 for persistence and the native security checks. Development runs natively on Windows, Windows Server 2022 with IIS is the deployment baseline, and GitHub Actions runs the same verification scripts on Ubuntu.
 
-## First setup and daily startup
+## Set up DaHub on a new machine
+
+These steps set up DaHub starting from a machine with no OS, no Okta application and no DaHub configuration. Supported hosts:
+
+- **Windows 11** Pro or Enterprise: the development machine.
+- **Windows Server 2022**: the deployment baseline.
+- **Windows Server 2025**: an evaluated alternative, not yet the baseline.
+
+Use synthetic data throughout. The scripts read private values (hostnames, Okta identifiers, secrets and connection files) only from the ignored `.env` file and `.secrets/` directory.
+
+| Step | What | Script or guide |
+| --- | --- | --- |
+| 1 | Install and secure the OS | Manual (below) |
+| 2 | Install the toolchain and SQL Server | Manual, then `./scripts/check-prerequisites.ps1` |
+| 3 | Configure IIS, TLS and the firewall | `./scripts/setup-windows-host.ps1` (elevated) |
+| 4 | Development HTTPS, packages and checks | `./scripts/setup-dev-https.ps1`, `./scripts/verify.ps1` |
+| 5 | Database, migrations and runtime access | `./scripts/setup-sql-server.ps1` (elevated), `./scripts/test-dev-sql-security.ps1`, `./scripts/test-dev-database.ps1` |
+| 6 | Okta application and development settings | Okta admin console, then `./scripts/configure-dev-settings.ps1` |
+| 7 | Start DaHub and bootstrap the first admin | `./scripts/start-local.ps1`, `./scripts/bootstrap-first-admin.ps1` |
+| 8 | Local IIS site | `./scripts/publish-iis-site.ps1` (elevated) |
+| 9 | Worker and notifications | [Background worker](docs/background-worker.md), [Notifications](docs/notifications.md) |
+| 10 | Verify the setup | `./scripts/verify.ps1`, `./scripts/verify-security.ps1`, `./scripts/test-e2e.ps1` |
+
+### 1. Install and secure the OS
+
+1. Install one of the supported editions and apply all Windows updates. Record the build number.
+2. Turn on BitLocker. On Windows Server, add the feature first with `Install-WindowsFeature BitLocker -IncludeAllSubFeature -IncludeManagementTools -Restart`.
+3. Do daily work under a standard account and keep a separate administrator account for elevation only.
+4. Set the hostname, a static address and an internal DNS name, for example `dahub.example.test`. Don't expose the host to the public internet.
+
+These steps stay manual because they depend on your network and hardware.
+
+### 2. Install the toolchain and SQL Server
+
+Install the following from their official publishers:
+
+- Git
+- PowerShell 7.3 or newer, installed **machine-wide** (MSI, or `winget install --id Microsoft.PowerShell --source winget --scope machine`). A Microsoft Store install exists only for the user who installed it, so a separate administrator account can't launch it elevated.
+- the .NET 10 SDK
+- Node.js 26.x with npm 11.x
+- Gitleaks 8.30.1
+- SQL Server 2022, Express or Developer edition. On Server 2025, first confirm in Microsoft's current SQL Server 2022 requirements that it is supported, and which cumulative update it needs.
+
+Also download, but don't run yet, the **.NET 10 ASP.NET Core Hosting Bundle** and **IIS URL Rewrite 2.1**. Step 3 installs them after IIS.
+
+Then clone the repository and check the machine. The check is read-only and fails if a required tool is missing:
+
+```powershell
+git clone <repository-url> DaHub
+cd DaHub
+./scripts/check-prerequisites.ps1
+```
+
+### 3. Configure IIS, TLS and the firewall
+
+In an **elevated** PowerShell 7 window, preview the changes and then apply them:
+
+```powershell
+./scripts/setup-windows-host.ps1 -HostingBundlePath <hosting-bundle.exe> -UrlRewritePath <rewrite_amd64.msi> -WhatIf
+./scripts/setup-windows-host.ps1 -HostingBundlePath <hosting-bundle.exe> -UrlRewritePath <rewrite_amd64.msi>
+```
+
+The script detects Windows 11, Server 2022 or Server 2025 and does the following:
+
+- enables full IIS without Windows Authentication, and stops a newly created Default Web Site;
+- installs the Hosting Bundle after IIS, then URL Rewrite, accepting only installers with a valid Microsoft signature;
+- exports a Schannel registry backup to `%ProgramData%\DaHub\host-backup`, then disables server TLS 1.0 and 1.1;
+- with `-AllowedClients <address-or-subnet>`, adds scoped inbound allow rules for ports 80 and 443. Other Windows Firewall rules remain in effect. Review effective inbound policy before publishing to a network.
+
+If it exits with 3010, restart Windows and run it again until it exits with 0.
+
+### 4. Development HTTPS, packages and checks
+
+From the repository root, as your standard account:
 
 ```powershell
 ./scripts/setup-dev-https.ps1 -Trust
-./scripts/start-dev.ps1
-docker compose logs -f api web
+npm.cmd --prefix src/dahub-web ci
+./scripts/verify.ps1 -InstallBrowsers
 ```
 
-Certificate setup is idempotent for this user's managed DaHub development certificate. It refuses to replace unrelated/ACME certificates. Startup checks trust and requires at least 14 days before expiry, then builds the pinned tool images and starts the servers.
+### 5. Database, migrations and runtime access
 
-- Frontend: https://localhost:4200
-- API liveness: https://localhost:5081/api/health/live
-- Proxied liveness: https://localhost:4200/api/health/live
-
-Both listeners are HTTPS-only and published on loopback. The proxy verifies the API certificate and hostname. Liveness confirms only that the API process responds; it does not establish database, directory or Okta readiness.
+In an **elevated** PowerShell 7 window, as a Windows account that is a SQL Server sysadmin, preview and then run the SQL setup. Pass your standard account as the runtime account:
 
 ```powershell
-docker compose restart api     # Rebuild/restart after backend edits
-./scripts/verify.ps1           # Builds, tests and formatting checks
-./scripts/verify-security.ps1  # Secret, dependency and development-image scans
-./scripts/format.ps1           # Explicitly allow source writes for formatting
-docker compose down           # Stop without deleting caches
+./scripts/setup-sql-server.ps1 -RuntimeAccount '<DOMAIN-or-COMPUTER>\<standard-user>' -WhatIf
+./scripts/setup-sql-server.ps1 -RuntimeAccount '<DOMAIN-or-COMPUTER>\<standard-user>'
 ```
 
-Angular polls source files for live reload. The frontend lockfile is included with the scaffold; default starts use npm ci and never generate a replacement lockfile.
+The script, with its helper `scripts/sql/DaHubSql.cs`, does the following:
 
-## Local SQL Server
+- restricts SQL Server to `127.0.0.1` on a fixed port (1433 by default), pins a non-exportable certificate and forces encryption, restoring the previous settings if the restart fails;
+- disables the built-in `sa` login and creates the `DaHub` database;
+- applies the checked-in migrations, including `MockProvisioningActions`;
+- grants the runtime account only the `dahub_app_runtime` role, and checks it has no broader rights;
+- writes `sql-server.cer`, `runtime-connection` and `admin-connection` to `.secrets/sql/`. These use Windows authentication, so they contain no passwords.
 
-The SQL development image applies APT/Brotli security fixes and removes unused R/Python extensibility helpers containing vulnerable Go code. External scripts are unsupported and must remain disabled. SQL Server requires TLS 1.2 for every connection. See the [SQL validation record](docs/development-security.md#sql-server-validation--november-7-2026) for the original findings and remediation evidence.
-
-With Docker Desktop running Linux containers, run this once from PowerShell 7:
+Set `DAHUB_SQL_INSTANCE` or `DAHUB_SQL_PORT` in `.env` to use another instance or port. Add `-EnableSqlLogins` only on an isolated test instance, because the database test suite creates a SQL login. Then, still elevated, run the SQL checks:
 
 ```powershell
-./scripts/setup-dev-sql.ps1
+$env:DAHUB_TEST_SQL_CONNECTION_FILE = (Resolve-Path .secrets/sql/admin-connection).Path
+./scripts/test-dev-sql-security.ps1
+./scripts/test-dev-database.ps1
 ```
 
-This builds and starts the patched development image based on pinned Microsoft SQL Server 2022 Developer (licensed for development/testing), waits for a successful SQL login, and creates an empty `DaHub` database if needed. Repeating the command preserves the database and password. After setup, `start-dev.ps1` also starts SQL Server.
+To restore data from another computer instead, see [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer).
 
-Connect from a SQL client using server `localhost,1433`, SQL authentication, login `sa`, and the generated `MSSQL_SA_PASSWORD` in `.env.sql`. Use encryption with **Trust server certificate** for this local container's self-signed certificate. From another service on the Compose network, the server address is `sql,1433`. The password file is excluded from Git and restricted to the current Windows user and SYSTEM. Keep it with the database volume: replacing the file does not reset an existing database login's password. The `sa` account is for local administration; run ./scripts/setup-dev-database.ps1 to apply the first-release schema migrations and provision a separate restricted API identity. See [database foundation](docs/database-foundation.md) for setup, readiness, rollback and remaining service work.
+### 6. Okta application and development settings
+
+In the Okta admin console, an Okta administrator does the following:
+
+1. Creates an **OIDC Web Application** that uses the authorization code flow.
+2. Registers the sign-in redirect URIs `https://localhost:4200/api/auth/callback` and `https://<iis-host>/api/auth/callback`, and the sign-out redirect URIs `https://localhost:4200/api/auth/signed-out` and `https://<iis-host>/api/auth/signed-out`.
+3. Applies a sign-in policy that **requires MFA**.
+4. Assigns only the intended test users.
+
+Put the private values in ignored files, never in tracked files or on the command line:
+
+- `.env`: `DAHUB_OKTA_ISSUER`, the exact issuer from Okta's metadata, and `DAHUB_OKTA_CLIENT_ID`. Use [.env.example](.env.example) as the template.
+- `.secrets/okta-client-secret`: the client secret on a single line, readable only by your account.
+
+Then, as your standard account, store the database and Okta settings in the API's .NET User Secrets:
 
 ```powershell
-./scripts/test-dev-sql-security.ps1 # Check required TLS and SQL/container restrictions
-docker compose ps sql
-docker compose logs --tail 50 sql
-docker compose stop sql
-./scripts/setup-dev-sql.ps1    # Start again and verify the database
+./scripts/configure-dev-settings.ps1
 ```
 
-SQL Server binds only to `127.0.0.1:1433` and stores its files in the `dahub-dev_sql_data` Docker volume. Container stops/recreation and `docker compose down` preserve data. **`docker compose down -v` deletes the database volume**, along with the other project volumes. SQL Server has a 4 GB container limit and a 2 GB engine memory target; leave memory for the API/frontend and Docker itself.
+Missing Okta inputs disable sign-in in User Secrets, even if it was previously enabled. Use `-DisableOkta` for database-only setup.
 
-## Container boundaries
+[Configure a development tenant](docs/authentication.md#configure-a-development-tenant)
 
-The running API and frontend use non-root users, read-only root filesystems, dropped Linux capabilities and no-new-privileges. Source is mounted read-only from specific project paths. Git metadata, root .env files and unrelated workspace folders are not mounted into these services. Build outputs and caches use writable Docker volumes; /tmp and .NET's per-user runtime-lock directory use temporary filesystems. CPU, memory and PID limits bound development processes.
+### 7. Start DaHub and bootstrap the first admin
 
-Only api/web receive the certificate/key as read-only Compose secrets. Check services do not receive them. Compose file-based secrets are local file mounts, not an encrypted secret manager; Windows ACLs protect the host key directory. Do not add production credentials to this development environment.
+1. Start the services as described in [Daily startup](#daily-startup).
+2. Check that `https://localhost:4200/api/health/ready` returns 200.
+3. Independently verify the first administrator's Okta subject. Save it with the issuer, display name and your verification reference in `.secrets/first-admin.json`. The fields are listed in `scripts/bootstrap-first-admin.ps1`.
+4. As a SQL sysadmin, run the bootstrap once, then delete the JSON file:
 
-The formatter uses an explicit Compose override to grant writes to the source directories it formats. Normal startup, builds, tests and security scans retain read-only source access. Dependency manifest/lockfile updates also require an intentional source-write override; review their diff before committing.
+   ```powershell
+   ./scripts/bootstrap-first-admin.ps1
+   ```
+
+   Bootstrap only works on an empty identity registry and then retires itself permanently. To check the result later without changing anything, run `./scripts/bootstrap-first-admin.ps1 -VerifyOnly`.
+5. Enroll later users through the authorized enrollment API. [Controlled bootstrap and enrollment](docs/authentication.md#controlled-bootstrap-and-authorized-enrollment)
+
+### 8. Local IIS site
+
+Build as your standard account, then publish from an **elevated** window:
+
+```powershell
+dotnet publish src/DaHub.API -c Release -o artifacts/publish/api
+npm.cmd --prefix src/dahub-web run build
+```
+
+```powershell
+./scripts/publish-iis-site.ps1 -HostName <iis-host> -TrustCertificate -EnableOkta -WhatIf
+./scripts/publish-iis-site.ps1 -HostName <iis-host> -TrustCertificate -EnableOkta
+```
+
+The script does the following:
+
+- creates or updates a dedicated `DaHub` app pool and site under `%ProgramData%\DaHub\iis`, readable only by SYSTEM, Administrators and the pool identity;
+- binds HTTP as redirect-only and HTTPS with a non-exportable lab certificate, or with `-CertificateThumbprint`;
+- copies the runtime connection and the Okta secret into the protected site settings;
+- grants the pool identity the restricted runtime role;
+- requires site-level IIS logging with `-EnableOkta` and removes query strings, cookies, referrers and custom fields from the site's logs;
+- checks the 301 redirect and both health endpoints.
+
+`-HostName` defaults to `DAHUB_IIS_HOSTNAME` in `.env`, then to `localhost`. Publishing requires the HTTP redirect and trusted HTTPS health probes to pass. A lab certificate must already be trusted on the publishing client or be installed there with `-TrustCertificate`. Then complete the HSTS and TLS checks in [IIS deployment](docs/iis-deployment.md).
+
+### 9. Worker and notifications
+
+Start the worker against the migrated database with `dotnet run --project src/DaHub.API --launch-profile Development -- --worker`. Notifications use mock transport by default. [Background worker](docs/background-worker.md) · [Notifications](docs/notifications.md)
+
+### 10. Verify the setup
+
+1. Run `./scripts/verify.ps1`, `./scripts/verify-security.ps1` and `./scripts/test-e2e.ps1`.
+2. Complete the live checks in [Verification and release checks](docs/authentication.md#verification-and-release-checks):
+   - an MFA sign-in, and a sign-in denied by policy;
+   - unknown and revoked identities rejected;
+   - logout, including logout during a provider outage;
+   - a session expiring and returning to the original route.
+3. Note the commit you tested and the result of each check.
+
+Passing local and mock checks doesn't show that a hosted, live-provider or production setup works.
+
+## Daily startup
+
+After setup, start each service in its own PowerShell 7 terminal from the repository root:
+
+```powershell
+./scripts/start-local.ps1 -Service Api
+./scripts/start-local.ps1 -Service Web
+```
+
+Open `https://localhost:4200`. Angular forwards `/api/**` to `https://localhost:5081` and verifies the API certificate and hostname. Check `https://localhost:4200/api/health/live` to verify the proxy. Use Ctrl+C in each terminal to stop the services.
+
+For SQL-backed development, `./scripts/configure-dev-settings.ps1` points the API to the protected runtime connection file (step 6). Check `https://localhost:4200/api/health/ready` for HTTP 200 after configuring SQL. Without SQL configuration, liveness remains available and readiness returns 503. [Windows SQL setup and data transfer](docs/database-foundation.md#windows-sql-setup-and-data-transfer) · [Same-origin IIS setup](docs/iis-deployment.md)
 
 ## Certificate maintenance
 
-```powershell
-./scripts/check-dev-https.ps1   # Trust, key pairing, validity and 14-day renewal window
-./scripts/renew-dev-https.ps1   # Stop running app services, rotate, remove old trust/key, restart
-./scripts/remove-dev-https.ps1  # Stop app and remove its exact managed certificate/key
-./scripts/test-dev-https.ps1    # Windows-only isolated ownership/rollback/removal tests
-```
+The development certificate lasts 90 days and is stored in the ACL-protected, ignored `.certs` directory. Check it with `./scripts/check-dev-https.ps1`. Stop the API and frontend before renewing or removing it, then restart them. The [scripts index](scripts/README.md#maintain) lists the certificate scripts.
 
-The certificate lasts 90 days. Its PEM files are ignored by Git in .certs, with access limited to the current Windows user and SYSTEM. Renewal validates exact certificate ownership, stages replacements, preserves the old pair if replacement fails, and removes the previous certificate from CurrentUser Root/My together with its stored private key. A pending cleanup record allows retry after interrupted store cleanup. Unrelated or ACME certificates are not removed or renewed by these local scripts.
-
-The servers accept standard fullchain.pem/privkey.pem output from ACME clients such as Certbot. No public domain is owned, so public issuance and automated ACME renewal are not configured. For a future owned domain, supply its certificates, set DAHUB_TLS_SERVER_NAME in a local .env, configure host filtering/Angular allowed hosts for that hostname, and add a monitored renewal deployment hook that restarts api/web. Use a production frontend host rather than ng serve for deployment.
-
-## Security hardening actions
-
-The following development-environment controls have been applied:
-
-| Area | Hardening actions | Configuration / commands |
-| --- | --- | --- |
-| Container privileges | Run API, frontend and checks as non-root users; use read-only root filesystems, drop all Linux capabilities, prevent privilege escalation, and limit CPU, memory and process counts. | [compose.yaml](compose.yaml), [.docker/](.docker/) |
-| Source and secret isolation | Mount specific application source paths read-only; exclude root .env files and Git metadata from application containers. Give only the running API/frontend their read-only certificate/key mounts. Keep build outputs and caches in writable volumes. | [Container boundaries](#container-boundaries), [.gitignore](.gitignore) |
-| HTTPS and certificates | Bind HTTPS listeners to loopback; verify the API certificate and hostname in the proxy. Protect host key files with Windows ACLs. Check certificate expiry, rotate managed certificates, roll back failed replacements, and remove old trust entries and stored keys. | [Certificate maintenance](#certificate-maintenance), [proxy.conf.cjs](src/dahub-web/proxy.conf.cjs) |
-| Supply chain | Pin checkout by commit and base/scanner images by digest. Apply the Ubuntu Brotli/APT fixes and patch npm's bundled Undici dependency. Configure Dependabot for npm, NuGet, Dockerfiles, Compose and Actions. | [.docker/backend/Dockerfile](.docker/backend/Dockerfile), [.docker/frontend/Dockerfile](.docker/frontend/Dockerfile), [dependabot.yml](.github/dependabot.yml) |
-| Security gates | Scan source and fetched Git history with redacted findings; audit transitive NuGet dependencies and the frontend lockfile; scan actual built backend/frontend/SQL/E2E images. Fail on NuGet advisories, npm HIGH/CRITICAL findings, image HIGH/CRITICAL findings, or scanner errors. No blanket vulnerability exceptions are configured. | [verify-security.ps1](scripts/verify-security.ps1), [compose.security.yaml](compose.security.yaml), [.gitleaks.toml](.gitleaks.toml) |
-| Repository protections | Enable secret scanning, push protection and Dependabot security updates. Use read-only workflow tokens and disable workflow PR approvals. Protect main with required PRs, current build/security checks, resolved conversations and linear history; include admins and disable force pushes/deletion. | [configure-github-security.ps1](scripts/configure-github-security.ps1) |
-
-Run the checks from the workspace root:
+## Native verification and security checks
 
 ```powershell
-./scripts/verify.ps1                   # Build, tests and formatting
-./scripts/verify-security.ps1          # Secrets, dependencies and built-image vulnerabilities
-./scripts/check-dev-https.ps1          # Certificate trust, key pairing and expiry
-./scripts/test-dev-https.ps1           # Windows-only certificate ownership and recovery tests
-./scripts/configure-github-security.ps1 -Owner YOUR_OWNER -Repository YOUR_REPOSITORY # Inspect only
+./scripts/verify.ps1 -InstallBrowsers  # First run: install Chromium, Firefox and WebKit
+./scripts/verify.ps1                   # Builds, migration checks, tests, coverage and formatting
+./scripts/verify-security.ps1          # Redacted Git/source scans and dependency audits (requires Gitleaks 8.30.1)
+./scripts/format.ps1                   # Explicit source formatting
 ```
 
-Repository administrators can explicitly apply the safeguards with `./scripts/configure-github-security.ps1 -Owner YOUR_OWNER -Repository YOUR_REPOSITORY -Apply`. The script preserves existing branch protection rather than overwriting a custom policy. Credentials stay in process memory and are not written to files or output.
+EF tools generate idempotent SQL under the ignored `artifacts/migrations` directory. The ordinary verification run is credential-free. Run [disposable SQL verification](docs/database-foundation.md#native-sql-verification) separately. The security gate fails on secret findings, audited NuGet advisories, npm high or critical findings, or scanner errors. The native npm verification copy retains the pinned Undici and picomatch fixes.
 
-The first image scan downloads a vulnerability database into a dedicated Docker cache. Temporary image archives require local disk space and are removed after scanning. Scanners receive no Docker socket or credentials. Revisit the temporary Ubuntu/npm package patches when refreshing upstream images; remove them only after the updated images pass security checks.
+GitHub Actions runs these native scripts. The security job provisions a disposable, loopback-only SQL Server 2022 instance. Repository administrators can inspect existing branch protection with `./scripts/configure-github-security.ps1 -Owner YOUR_OWNER -Repository YOUR_REPOSITORY`.
 
-Local verification on **November 7, 2026** passed backend/frontend builds, one API integration test, one component test, formatting, secret scans and dependency audits. Both development images reported **zero HIGH/CRITICAL findings** after patching the reported vulnerabilities. HTTPS checks passed with certificate validation enabled. This records that verification date, not a guarantee against future advisories.
+## Configure and use DaHub
 
-### Okta/session security verification — November 9, 2026
+- Set up development sign-in, MFA, first-admin bootstrap and authorized identity enrollment. DaHub uses direct Okta OIDC with a server-side session store for a single API instance. [Authentication and local permissions](docs/authentication.md)
+- Prepare a private organization catalog using the [synthetic seed package](examples/organization-seeds.example.json). In Administration, preview and apply the package with an account that has both `templates.manage` and `users.manage`. [Organization seed upload](docs/open-source.md)
+- Start the optional worker against a configured development database after applying the required migrations, including `MockProvisioningActions`. Notification delivery defaults to mock transport. [Background worker](docs/background-worker.md) · [Notification configuration](docs/notifications.md)
+- Configure logging, dependency health and HTTPS for your hosting environment. [API configuration](docs/api-foundation.md) · [Windows IIS setup](docs/iis-deployment.md)
 
-The complete `./scripts/verify-security.ps1` suite passed locally, including working-tree/fetched-history secret scans (11 commits), transitive NuGet auditing and scans of all four built development images:
+## Project layout
 
-| Image | HIGH/CRITICAL findings |
+| Path | Contents |
 | --- | --- |
-| `dahub-backend-dev:local` | 0 |
-| `dahub-frontend-dev:local` | 0 |
-| `dahub-sql-dev:local` | 0 |
-| `dahub-e2e-dev:local` | 0 |
-
-The initial npm audit reported 10 moderate lint-tool findings caused by [CVE-2026-118764 / GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249). A scoped npm override replaces affected `minimatch` 10.x with patched 11.0.1, and the lockfile was regenerated. A fresh clean install and full npm audit now report **zero vulnerabilities**. No vulnerability suppression, threshold reduction or ESLint downgrade was used. Revisit the override when the upstream lint dependencies adopt the corrected version.
-
-The Okta implementation passed the full functional gate: 42 backend tests, 8 frontend tests, builds, lint, formatting and coverage thresholds. API line coverage is 94.21%. After the dependency fix, frontend build/lint/formatting, all 8 frontend tests and all 6 Chromium/Firefox/WebKit smoke tests passed again. See [the security record](docs/development-security.md#okta-session-and-dependency-verification--november-9-2026) for scope and evidence.
-
-These are local development results. Live Okta/MFA policy and logout validation, production controls, and hosted CI for the current authentication changes remain outstanding. Sessions support one API instance and expire on restart. The credential-free functional gate skips the real-SQL migration test; separate SQL migration/runtime-security probes were not rerun in this security-only follow-up. Scanning the SQL image does not replace those probes.
-
-GitHub settings were applied and verified on November 2, 2026. At that verification, only one collaborator had write access, so independent approval was not required. Add an eligible reviewer and raise the approval requirement when available. The CI file defines PR/push checks plus a weekly advisory scan. The weekly schedule becomes active after the workflow reaches the default branch. Use the pull request checks and GitHub Actions history to confirm hosted execution; local verification alone does not establish a hosted CI result.
-
-Origin: [private repository reference] See [the security change record](docs/development-security.md) for detailed evidence and remaining release controls. Okta sign-in, local session revocation, CSRF protection and login auditing are implemented; live Okta/MFA verification, application permission policies, broader audit logging and production secret management remain required before employee workflows or privileged integrations are enabled.
-
-Use main for the reviewed baseline, develop for integration and feature/<task-id>-<description> for work. Keep the local requirements/ documents excluded as currently configured. See CONTRIBUTING.md.
-
-## Project layout and remaining work
-
-- [AGENTS.md](AGENTS.md): repository agent instructions, security boundaries and verification handoff.
-- src/DaHub.API: HTTP entry point, health endpoints, Okta OIDC and server-side session authentication.
-- src/DaHub.Core and src/DaHub.Infrastructure: first-release entities, SQL Server context and versioned EF Core migrations.
-- src/dahub-web: Angular application and HTTPS development proxy.
-- tests/DaHub.Tests.Unit: unit-test structure; domain tests begin with implementation.
-- tests/DaHub.Tests.Integration: in-memory API host and liveness test.
-- scripts/: all environment PowerShell entry points.
-- .docker/: pinned development tool images and explicit formatting override.
-
-Phase 1 requires server-side Okta OIDC with MFA, locally owned authorization, immediate revocation checks, secure session cookies and CSRF protection before employee workflows. Authentication now provides secure sessions and next-request account/link/version checks. MFA must be enforced and verified in the configured Okta tenant. Local permission enforcement is implemented in WBS 1.4; workflow audit events beyond login and Directory/M365 service identities remain pending. Migrations are applied only to the local development database. No employee data, production credentials or production provisioning action is part of this scaffold.
+| `src/DaHub.API` | API endpoints, authentication, local authorization and worker entry point |
+| `src/DaHub.Core` | Domain entities and contracts |
+| `src/DaHub.Infrastructure` | SQL Server persistence, migrations, jobs and notifications |
+| `src/dahub-web` | Angular frontend and browser tests |
+| `tests` | Backend unit and integration tests |
+| `scripts` | Host setup, prerequisite checks, formatting and verification commands. [Scripts index](scripts/README.md) |
+| `docs` | Setup, architecture and integration guides for each area |
+| `docs/history` | Dated PR and security verification records for this project; not needed to set up or use DaHub |
 
 ## API documentation and quality checks
 
 Swagger UI is available at https://localhost:5081/swagger and its OpenAPI document at https://localhost:5081/openapi/v1.json when the API runs in Development. Documentation is disabled in Staging and Production. The document describes process liveness and SQL readiness, including readiness failure responses.
 
-Run ./scripts/verify.ps1 for the complete local/CI gate: Release build and .NET analyzers, backend tests with merged coverage, dotnet format, Angular ESLint (including inline-template accessibility rules), production frontend build, Vitest coverage, Prettier and Chromium, Firefox and WebKit browser E2E tests. Docker Desktop is the only runtime prerequisite.
+Run ./scripts/verify.ps1 for Release builds and .NET analyzers, backend tests with merged coverage, dotnet format, Angular ESLint, the production frontend build, Vitest coverage, Prettier and Chromium, Firefox and WebKit browser tests.
 
-Run ./scripts/test-e2e.ps1 to run just browser tests. It builds a pinned Playwright tools image with matching Chromium, Firefox and WebKit binaries and starts a separate, unpublished HTTP API on a dedicated Compose network. Playwright starts Angular inside the runner and checks the home page, unknown-route redirect, and a browser fetch through the Angular proxy to the real API. It does not use the development TLS private key, SQL credentials, employee data, or production services. Daily development continues to use HTTPS. SQL integration tests remain in ./scripts/test-dev-database.ps1.
+Run ./scripts/test-e2e.ps1 to run just browser tests. Playwright starts Angular on loopback and checks it against a separate loopback API that uses isolated development configuration. Use -InstallBrowsers to install binaries with the lockfile's Playwright version. SQL integration tests run separately.
 
-Coverage fails verification below 80%:
+The verification gate requires at least 80% coverage.
+
 - Backend: at least 80% line coverage in every DaHub application assembly, using merged unit and integration results. The minimum assembly result controls the gate. EF-generated migrations, SDK-generated sources and compiler-generated automatic properties are excluded; handwritten configuration, database validation and API code remain included. Migration behavior is checked separately against SQL Server.
 - Frontend: statements, branches, functions and lines, each at 80%, including untested src/app TypeScript files. Test files and the main.ts bootstrap entry point are outside this application-code scope.
 
-Reports persist in Docker volumes: backend JSON/Cobertura under /artifacts/coverage in backend_artifacts, frontend HTML/LCOV/JSON under /workspace/src/dahub-web/coverage in check_coverage, and Playwright HTML/traces/screenshots under /reports in e2e_reports. Compose prefixes volume names with dahub-dev_. Repeated backend runs discard old hits before merging, so stale coverage cannot satisfy the gate. Browser reports retain failure traces and screenshots; the runner exits nonzero on failure and the script stops and removes its E2E API container.
+Reports are stored in artifacts/coverage, src/dahub-web/coverage, src/dahub-web/playwright-report, and src/dahub-web/test-results. Backend validation discards old coverage before merging the current run. Browser reports retain failure traces and screenshots.
 
-Tool references: [Angular coverage](https://angular.dev/guide/testing/code-coverage), [Coverlet MSBuild](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/MSBuildIntegration.md), [ASP.NET OpenAPI](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi?view=aspnetcore-10.0), [Playwright containers](https://playwright.dev/docs/docker).
+Tool documentation includes [Angular coverage](https://angular.dev/guide/testing/code-coverage), [Coverlet MSBuild](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/MSBuildIntegration.md), [ASP.NET OpenAPI](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi?view=aspnetcore-10.0), and [Playwright browsers](https://playwright.dev/docs/browsers).
 
-Browser coverage uses desktop Chrome, Firefox and Safari device profiles. WebKit provides Safari engine coverage; native Safari on macOS remains a release validation step. Linux Playwright execution does not establish native Safari compatibility. Keep the Playwright npm package and Docker image versions aligned when upgrading. See [Playwright browser support](https://playwright.dev/docs/browsers).
+Browser coverage uses desktop Chromium, Firefox and WebKit. Native Safari on macOS remains a separate release check.
 
-For application behavior, follow TDD: write a test that fails for the intended behavior, implement the smallest change that passes, refactor while tests remain green, run the relevant checks, and commit. Backend tests use xUnit; component tests use Angular TestBed/Vitest; browser workflows use Playwright. See CONTRIBUTING.md for security and synthetic-data conventions.
+For application behavior, follow TDD: write a test that fails for the intended behavior, implement the smallest change that passes, refactor while tests remain green, run the relevant checks, and commit. Backend tests use xUnit; component tests use Angular TestBed/Vitest; browser workflows use Playwright. See [Contributing](CONTRIBUTING.md) for security and synthetic-data conventions.
 
-### PR preparation verification — November 10, 2026
-
-Both complete local gates were repeated after the dependency fix: 42 backend tests, 8 frontend tests and 6 browser smoke tests passed, with all build/lint/format/coverage checks. The complete security suite passed: no source/history secrets (15 fetched commits), no NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in each of the four images. Root `AGENTS.md` is included in secret scanning; other `requirements/` files remain ignored. See [the dated verification record](docs/development-security.md#pr-preparation-verification--november-10-2026). Live Okta acceptance and hosted verification remain separate.
-
-## Local RBAC (Sprint 1, WBS 1.4)
-
-Local active roles resolve to a distinct, additive permission set cached in the server-side session. API permission attributes/policies return 401/403 ProblemDetails; urgency requires both execution and urgent grants, delegation checks the manager's local employee link, and retention requires the separate IT permission. Angular guards check current session permissions and filter navigation. See [RBAC usage and deployment boundaries](docs/authentication.md#local-rbac--wbs-14).
-
-The new `InvalidateAuthorization` migration transactionally increments affected users' authorization versions through SQL triggers, including direct SQL changes. Deploy the migration before the API; old sessions fail closed after authorization changes. Role administration/enrollment, employee workflow execution and its audit/recovery orchestration remain separate work. No persistent development/production database or external identity provider was changed by implementation; SQL verification uses a disposable database.
-
-Local verification passed: 60 backend tests, 12 frontend tests, 6 browser smoke tests, coverage/build/lint/format gates, isolated SQL migration/runtime tests and SQL security checks. The complete security suite passed with no source/history secrets, no NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in each of four images. See [the RBAC verification record](docs/development-security.md#sprint-1-wbs-14--local-rbac-november-10-2026) for scope and remaining workflow/release work. These are local verification results. RBAC PR #23 (private project evidence) tracks hosted checks separately for its current head.
-
-RBAC review is stacked on authentication PR #22 (private project evidence), which depends on PR #17 (private project evidence). Retarget to develop after prerequisites merge. The WBS 1.5 follow-up implements the remaining WBS 1.4.2.2 permission refresh criterion: active sessions reload changed local permissions without a provider login, recheck the version after resolution, and renew only their server-side ticket. Inactive users/revoked identity links and changes racing the refresh fail closed. Unchanged requests do not repeat the permission join. This working-tree follow-up is separate from the earlier PR/CI evidence.
-
-## API foundation (Sprint 1, WBS 1.5)
-
-The API foundation adds consistent ProblemDetails, correlation IDs, safe structured JSON request logs to console and rolling files, SQL/AD/Entra health reporting, user-secret/environment configuration and HTTPS/HSTS/TLS controls. See [API foundation setup and deployment checklist](docs/api-foundation.md) for configuration, exact environment variable names, protected secret sources and verification boundaries. `Logging__Directory` selects a restricted log directory; the local API uses an ephemeral `/logs` mount. `/health` and `/api/health` aggregate dependency health; local directory checks are explicitly mocked. Production must configure Live probes and persistent operational logging.
-
-Production configuration binds HTTP 80 for 301 redirects and HTTPS 443 with a separately provisioned certificate. No production host, IIS binding, real directory, Okta tenant or persistent database is configured by this implementation. Actual Windows/IIS deployment, live provider outcomes and native Safari remain release acceptance work. New local verification is recorded separately in [development security](docs/development-security.md).
-
-The final local functional gate passed 100 credential-free backend tests, 12 frontend tests and 6 browser tests; the disposable SQL test and SQL-security checks passed separately. The full security gate passed with no source/history secrets or NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in all four images. Notion WBS 1.4 is Completed; 1.5 retains the actual host/certificate/80→443 deployment acceptance under 1.5.5.1. These local results were collected on `feature/1.5-api-foundation` before publication. The requested PR review base is `feature/1.4-rbac`; hosted results are separate evidence. Merge prerequisites #17, #22 and #23 in order before retargeting this follow-up to develop. No merge is authorized by this handoff.
-
-Draft PR #24 (private project evidence) publishes implementation commit `155c784343297b9c5e901b7e4a716cb844e14c48` against `feature/1.4-rbac`. Both local gates were repeated successfully before publication. Inspect the current PR head's hosted checks (private project evidence) for build/test/format and security results; documentation follow-ups can advance the head. The review base is unprotected, so passing checks do not establish enforced merge blocking or execution on main.
-
-The PR #24 security review adds exact application-level issuer/subject comparisons to session refresh and privileged authorization checks: SQL Server equality can ignore trailing spaces even under binary collation. Disposable SQL regressions cover both padded claims and changed stored identity keys. Apply the additional `InvalidatePermissionKeyChanges` migration before deploying the API: it invalidates authorization when a permission key changes only by trailing spaces. Non-400 `BadHttpRequestException` responses now use the correct HTTP reason phrase in ProblemDetails. See the [review verification record](docs/development-security.md#pr-24-security-and-acceptance-review--november-10-2026). At review, PRs #17, #22, #23 and #24 were closed and unmerged; the user authorized reopening #24 as a draft. Its prerequisite changes still need integration before release. Deployment/live-provider acceptance remains open.
-
-Both full local gates passed after the review fixes: 8 unit, 93 credential-free integration/protocol, 12 frontend and 6 Chromium/Firefox/WebKit tests; the disposable SQL test and SQL security checks passed separately. Secret/dependency gates passed and all four images reported zero HIGH/CRITICAL findings. Current-head hosted evidence is recorded separately in PR #24 and the related Notion tasks.
-
-## Dependabot integration — November 14, 2026
-
-Eight existing Dependabot branches are integrated on `feature/dependabot-to-develop` for develop: Angular 22.2.5 / CLI/build 22.2.6, jsdom 31.0.0, Vitest/coverage-v8 5.1.0, Node 26 and Trivy 0.76.2. The SDK proposal is resolved to patched SDK 10.0.404 / ASP.NET Core 10.0.15 rather than the vulnerable runtime in the older proposed digest. Browser testing retains its pinned Node 24/Playwright image; package engines support both Node lines. Existing dependency fixes, container restrictions and verification gates remain intact. See the [dependency integration record](docs/development-security.md#dependabot-integration--november-14-2026) for verification and merge evidence. UI-shell PR #25 remains separate; no deployment or production change is included.
-
-The full functional and security gates passed locally: 8 unit, 93 credential-free integration/protocol, 12 frontend and 6 Chromium/Firefox/WebKit tests; no source/history secrets, no NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in all four images. Coverage thresholds and formatting passed. Real SQL probes were not rerun locally; hosted PR/develop evidence is recorded separately.
-
-### Core notification delivery — WBS 1.8
-
-The API can persist notification intent through `INotificationService`; the worker runs the initial delivery plus up to three retries, honoring later provider Retry-After values. Teams Workflows Adaptive Cards, SMTP STARTTLS relay and Slack incoming webhooks are opt-in transports. SMS uses a provider-neutral, non-delivering mock pending provider selection. All channels default to Mock and never claim delivery in that mode. Each attempt retains safe NotificationLog evidence; uncertain sends stop for reconciliation. Apply `NotificationChannels` after `WorkerAttempts` before deployment. See [notification configuration, evidence and remaining acceptance](docs/notifications.md). Live recipients/endpoints, actual delivery acceptance, lifecycle event wiring and worker IT-alert routing remain open. No live sends or persistent database migration were performed.
-
-The requested November 14 security rerun passed the complete `scripts/verify-security.ps1` gate: no source/history secrets (25 scanned commits), no transitive NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in each backend/frontend/SQL/E2E image. The earlier functional gate and final backend rerun passed 8 unit, 145 credential-free integration/protocol, 12 frontend and 6 Chromium/Firefox/WebKit tests; disposable SQL and SQL security checks passed separately. These functional/SQL results were not rerun during this documentation follow-up. See the [WBS 1.8 verification record](docs/development-security.md#wbs-18-notifications--november-14-2026). Implementation is committed locally as `a27702b7a7b993f9d701963e6ac9c62eaec01adb` on `feature/1.8-notifications`, based on worker commit `224282aa4c56bf5812fe066408614703e550f695`; no WBS 1.8 PR or hosted CI result is claimed.
-
-Pre-PR preparation on November 14 rechecked local implementation commit a27702b7a7b993f9d701963e6ac9c62eaec01adb: the complete security gate exited 0, with no source/history leaks (26 commits), no NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in all four images. Docker startup failures from the commit handoff are resolved. Earlier functional/browser/disposable-SQL results remain applicable and were not rerun. No open PRs were found through the GitHub API; remote develop remains 3b103026b10281da3832d8a855cf2548f47ba3c3 and does not contain worker prerequisite 224282aa4c56bf5812fe066408614703e550f695. A future review must account for that prerequisite. No push, PR, merge or live action occurred. This documentation follow-up remains uncommitted.
-
-PR #28 follow-up corrects a SQL-test timing assumption by using SQL Server time to control fixture eligibility and explicitly checking future/due claims. The backend gate (8 unit, 145 credential-free integration tests), separate disposable SQL test and SQL security checks passed. Production notification behavior is unchanged; original hosted scans passed, while the job failed in the SQL probe. Current corrected-head hosted evidence is tracked in Notion and the PR.
-
-The correction also passed a fresh complete security gate: no source/history leaks (27 commits), no NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in all four images. Hosted acceptance belongs to the corrected PR head.
-
-The Notion WBS 1.8 record (private project evidence) and related tasks now contain the same statuses, evidence and remaining criteria, including the added Slack/SMS leaves and provisional parent effort. [AGENTS.md](AGENTS.md#8-before-each-pull-request) requires security checks and README/AGENTS/Notion reconciliation before commits and PR publication.
-
-### Core background worker — WBS 1.7
-
-The separate opt-in worker provides atomic SQL claims, an eight-type dispatcher, durable attempt history and a four-attempt retry policy (1/4/16-minute delays). `WorkerAttempts` must be applied before starting it. Workflow handlers remain deferred; interrupted or uncertain external actions stop for reconciliation. See [worker setup and execution contract](docs/background-worker.md). IT-attention events and retained failures require operational monitoring; IT-alert recipient routing and actual delivery validation remain open; core transports are described above. Verification evidence and deployment limits are recorded in [development security](docs/development-security.md).
-
-Local verification on November 14, 2026 passed both complete gates, the separate disposable SQL probe and SQL security checks. The PR review base is develop, starting from commit 3b103026b10281da3832d8a855cf2548f47ba3c3; current-head hosted checks are tracked separately from these local results. No persistent migration or deployment was performed. Per-step workflow wiring and IT notification delivery remain open acceptance items.
-
-### Main promotion verification — November 14, 2026
-
-Both main and develop now require PRs, up-to-date GitHub Actions build/test/format and security checks, resolved conversations and linear history, including for administrators. Force pushes/deletion are disabled; independent reviewer approvals remain zero. Promotion of develop `ed5c0cfbd1f6c94bc871ae61aebd6b792946bb1c` to main is being prepared under the user's request to establish current-implementation checks on main. Existing develop CI is passing; main execution is pending and must be verified separately. Local preparation does not establish deployment, live-provider acceptance or Sprint 1 completion. Final PR, main commit and hosted results belong in the related Notion WBS records.
-
-
-Fresh promotion preparation passed both scripts/verify.ps1 and scripts/verify-security.ps1: 8 unit, 145 credential-free integration/protocol, 12 frontend and 6 Chromium/Firefox/WebKit tests; backend lines API/Infrastructure/Core 95.11%/89.6%/100%; frontend statements/branches/functions/lines 96.03%/92.95%/96.29%/95.58%. Secret scans found no leaks (28 history commits), NuGet no advisories, npm zero vulnerabilities, and all four images zero HIGH/CRITICAL findings. The SQL-only test was skipped by local coverage; separate disposable SQL/security validation will be checked in hosted PR/main jobs. Earlier pending-local-gate wording above is superseded. PR/main checks are still pending. No persistent database, deployment or live-provider action occurred.
-
-Main promotion acceptance verified — November 14, 2026 (Pacific/Honolulu). PR #29 ([private repository reference]) was reopened and squash-merged under explicit user confirmation after the reopened PR run 43685417604 passed both required jobs and separate SQL validation. Current main is 1d2f953fc6bfd38e5fca5d6191996aa532a6b6cc; its tree exactly matches reviewed develop ed5c0cfbd1f6c94bc871ae61aebd6b792946bb1c. The distinct push-triggered main run [private repository reference] completed successfully: Build, test and format (job 132725932468) and Security checks (job 132725932253), including Verify SQL Server encryption and restrictions. Final GitHub readback confirmed the run's branch/event/SHA and current main head; main/develop required checks and main admin enforcement remain active. This closes the CI-on-main criterion and supersedes earlier pending-main statements. It does not close unrelated Sprint 1, deployment, Windows/IIS, native Safari or live-provider acceptance. No deployment, persistent migration, tenant change or live provider action occurred. These local handoff documentation changes remain uncommitted; the pre-existing AGENTS.md changes are preserved.
-
-### Organization-seed publication — November 15, 2026
-
-The user authorized committing the scoped organization-neutral cleanup/importer, pushing feature/1.2.3.4-organization-seeds and opening a draft PR against develop. Fresh scripts/verify-security.ps1 exited 0 after starting Docker Desktop: source/history scans found no leaks (31 local commits), transitive NuGet auditing found no advisories, npm reported zero vulnerabilities, and backend/frontend/SQL/E2E images each had zero HIGH/CRITICAL findings. The initial attempt failed before scanning because the Docker engine was stopped; the complete retry passed without weakening gates. Earlier applicable full functional and separate SQL/SQL-security evidence is reused for the unchanged implementation, not claimed as a fresh run.
-
-Only the scoped source, tests, synthetic example and organization-seed documentation are included. Pre-existing main-promotion/Sprint reconciliation notes remain local and unstaged. Ignored requirements, organization packages, secrets and helper files remain unpublished. Final implementation commit, draft PR and actual-head hosted status will be recorded in Notion after publication; no earlier hosted result validates this pending commit. No merge, history rewrite, repository visibility change, persistent migration, deployment, tenant mutation or live notification is authorized.
-
-### Develop-to-main promotion preparation — November 15, 2026
-
-The user authorized creating a PR from develop to main, monitoring/fixing CI, merging after required checks pass and monitoring the distinct main push run. Source develop is d7b7ee78914cd96b4deb576130de299a8954a657; current main is 1d2f953fc6bfd38e5fca5d6191996aa532a6b6cc. Their direct file delta is 32 files containing verified-worker profile validation and organization-neutral catalog upload. Histories diverge (41 ahead / 1 behind) because the prior promotion was squash-merged; do not interpret that as 41 new features. Main/develop are protected, with current build/security checks and administrator enforcement preserved.
-
-Fresh scripts/verify-security.ps1 exited 0: no source/history leaks (33 local commits), no transitive NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in backend/frontend/SQL/E2E images. Existing successful develop push run 43743700807 validates the exact source tree, including full functional and separate SQL/security checks; it is reused evidence, not this promotion PR's or main's execution. Earlier applicable local functional/SQL results remain distinct. No code or dependency changes were made for promotion preparation.
-
-This local handoff note and pre-existing documentation edits are not committed into the promotion. Ignored requirements, operational packages and secrets remain unpublished. Related Notion Progress Notes retain exact PR/merge/current-head CI evidence after each authorized phase; final main results must be verified separately. No deployment, persistent migration, tenant mutation, live send, history rewrite or visibility change is authorized. Operational approval/bootstrap/CSV/export/native Safari/live-provider/deployment acceptance and all prior task estimates/dependencies/statuses remain unchanged.
-
-### Approved exact-tree promotion replacement — November 15, 2026
-
-Direct develop-to-main PR #32 has 17 merge conflicts from prior squash-promotion ancestry and cannot start PR CI. Both protected branches require linear history. The user explicitly approved replacing it with a main-based promotion PR, then monitoring CI, merging after checks pass and monitoring main. Candidate 3314e8371cdc889c2e44ea773b7f5d2ed1b95d31 on feature/promote-develop-main has current main 1d2f953fc6bfd38e5fca5d6191996aa532a6b6cc as parent and tree 8e54f249026b1d83d40ee9051f3b4d393ff022ae, exactly matching develop d7b7ee78914cd96b4deb576130de299a8954a657. No source, protected history or branch protection was changed to construct the candidate; only a promotion commit with main ancestry was created and pushed.
-
-The replacement's fresh complete verify-security.ps1 gate exited 0: source/history scanning, transitive NuGet/npm auditing and all four image gates passed, with zero HIGH/CRITICAL image findings. Earlier functional/real-SQL evidence applies to the identical source tree; replacement PR/main hosted execution is still pending. The direct conflicted PR will be closed once the replacement exists. Keep these local notes and prior edits uncommitted; only the verified source snapshot is promoted. All operational acceptance, private/ignored files and production/live-provider boundaries remain unchanged.
-
-### Main promotion completion — November 15, 2026
-
-Conflicted develop-to-main PR #32 was replaced, under explicit user approval, by the main-based exact-tree PR #33. PR #32 is closed unmerged. Replacement head 3314e8371cdc889c2e44ea773b7f5d2ed1b95d31 has exactly develop d7b7ee78914cd96b4deb576130de299a8954a657 tree 8e54f249026b1d83d40ee9051f3b4d393ff022ae and prior main as parent. The replacement PR run 43746788352 passed build/test/format and security, including separate SQL validation, before the authorized squash merge. Main is now 2dfa68d7115d57ee7e2deecfea257b2b38e60e1f with that same tree. Both branches remain protected with linear history and main administrator enforcement/current build/security requirements intact.
-
-The separate main push run 43747199317 completed successfully on that exact main head. Build, test and format (job 132913012623) and Security checks (job 132913012457) both passed; the separate SQL encryption/restriction/disposable-database step also passed. API readback confirmed event=push, branch=main, current head and all job/step conclusions. No CI code fixes or reruns were needed. Existing local numerical coverage/test results remain separate from hosted job conclusions. No deployment, persistent user/production migration, live provider action, repository visibility change or protected-history rewrite occurred. Ten related Notion Progress Notes now contain final PR/merge/main CI evidence; statuses, estimates, dependencies and operational/live-provider/deployment criteria remain unchanged. Local handoff notes and prior edits remain uncommitted; private requirements/packages remain unpublished.
-
-### Documentation handoff publication — November 15, 2026
-
-The user authorized committing the remaining handoff notes, pushing a documentation branch and opening a draft PR against develop. The scoped branch is feature/1.1.4-handoff-notes, based on develop d7b7ee78914cd96b4deb576130de299a8954a657. Only README.md, AGENTS.md and docs/development-security.md change. The dated Sprint 1/protection/promotion evidence is preserved, and the README's old uncommitted seed snapshot is explicitly historical. This authorization supersedes the earlier phase-specific instructions to keep these handoff notes uncommitted; it does not authorize merging the documentation PR.
-
-Fresh scripts/verify-security.ps1 exited 0: source/history scans found no leaks (35 scanned commits), transitive NuGet auditing found no advisories, npm reported zero vulnerabilities, and backend/frontend/SQL/E2E images each reported zero HIGH/CRITICAL findings. Lower-severity image findings are not claimed absent. Documentation scope, recorded commits, guide sections, exact main CI evidence, private-file exclusion and git diff --check passed. Application tests and SQL probes were not rerun for this documentation-only change; earlier local and hosted results retain their recorded revisions and scope. A final redacted source scan follows these handoff edits.
-
-No application, schema, workflow, dependency, image, secret or operational configuration changed. Ignored requirements, organization packages and helper files remain unpublished. Related Notion records retain acceptance, status, dependencies and provisional effort; final documentation commit/PR/current-head CI references will be recorded there after publication without an extra documentation-only commit loop. No merge, deployment, persistent migration, tenant mutation or live provider action is authorized.
-
-## WBS 1.3 local enrollment and audit follow-up — November 15, 2026
-
-The remaining local enrollment work is implemented on feature/1.3-enrollment-acceptance. Current users.manage authority and CSRF protect explicit Okta identity enrollment/revocation and independently verified employee links. New users receive no roles; existing users are selected only by stable ID. Serializable changes and stable-actor audits commit together. The deployment-only scripts/bootstrap-admin.sql batch creates the first local Admin only in an empty registry and permanently retires through an audit latch. Remove populated setup invocations and temporary deployment access after use. See docs/authentication.md for verification inputs, parameter binding and recovery boundaries.
-
-Failed sign-ins now append anonymous LoginFailed audits containing only fixed failure categories. Regression coverage includes contact changes/repeat login without account merging, multiple links preserving local roles/history, collisions, stale authority, audit-failure rollback, concurrent enrollment and bootstrap retirement. The synthetic expired-session/reauthentication/return flow is distinct from live browser/Okta acceptance. Enrollment UI and broader role administration remain WBS 5.6 work.
-
-WBS 1.3 remains open for actual tenant/app/MFA and secret provisioning, live logout/provider-outage behavior and the full browser reauthentication journey. No tenant mutation, real enrollment/bootstrap, persistent migration, deployment, commit, push or PR was performed. Earlier hosted results do not validate this uncommitted change. Existing operational catalog, native Safari, multi-instance and release gates remain separate.
-
-Final local verification passed: scripts/verify.ps1 (28 unit, 173 credential-free integration/protocol, 19 frontend and 9 Chromium/Firefox/WebKit tests, builds/analyzers/lint/formatting). Backend line coverage API/Infrastructure/Core: 88.52%/90.38%/100%; frontend statements/branches/functions/lines: 93.54%/94.84%/85.36%/96.24%. The SQL-only test was skipped in coverage and passed separately through scripts/test-dev-database.ps1, including restricted-runtime enrollment, explicit employee links, case/multi-link/future-provider schema checks, concurrency, audit rollback, stale authority and revocation. scripts/test-dev-sql-security.ps1 passed. Native Safari and actual Okta remain unverified. WBS 1.3 parent links and all 15 leaf estimates were checked; the total remains 5.5 provisional effort days. No schema, migration, dependency, pin or threshold changed.
-
-The complete scripts/verify-security.ps1 gate passed (exit 0): no working-tree/history leaks (53 locally available commits), no transitive NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in each backend/frontend/SQL/E2E image. Lower-severity image findings are not claimed absent. Existing scanner isolation, source/read-only restrictions and dependency/image pins remain unchanged. These are local checks on the uncommitted working tree at base 5a94546172361e6c4070f81cd953bdbc80f4e151, not new hosted/production evidence.
-
-### WBS 1.3 pre-PR preparation — November 15, 2026
-
-The dahub-pre-pr skill completed preparation only on feature/1.3-enrollment-acceptance, based on develop 5a94546172361e6c4070f81cd953bdbc80f4e151. Read-only GitHub API inspection found no open PRs. Remote develop still matches that base; no stacked prerequisite is required. The reviewable scope is the local enrollment/revocation/employee-link API, deployment-only first-Admin batch, failed-login audits, regression tests, read-only test-batch mount and related handoffs. No commit, push, PR, merge, persistent migration, deployment or tenant/provider action is authorized or performed by this preparation.
-
-Reused the same-session successful verify.ps1, verify-security.ps1, test-dev-database.ps1 and test-dev-sql-security.ps1 evidence recorded above. These are reused runs, not fresh full-gate executions; implementation/configuration files are unchanged since the completed functional gate. Preparation changes documentation/tracker notes only. A final diff/requirements/WBS consistency check and redacted source scan follow these edits. Uncommitted changes have no new commit, PR-head CI or hosted acceptance evidence.
-
-WBS 1.3.4 remains Completed on its verified implementation criteria; 1.3 remains In progress with 11/15 leaves Completed and four live-environment leaves open. Parent effort is unchanged: 1.3.4 = 2.25, 1.3 = 5.5 and Sprint 1 = 40.25 provisional development-effort days, counted from 5/15/107 leaves respectively. Keep actual Okta/MFA/secret provisioning, live logout/outage and browser reauthentication, native Safari, multi-instance and broader deployment/release acceptance open. Ignored requirements, populated bootstrap invocations, organization packages, secrets and audit/tool output remain unpublished. Final commit/PR/current-head CI references belong in Notion after separately authorized publication.
-
-### WBS 1.3 publication authorization — November 15, 2026
-
-The user authorized committing the scoped WBS 1.3 changes, pushing feature/1.3-enrollment-acceptance, opening a draft PR against develop and monitoring/fixing actual-head CI. Read-only inspection found no open PRs and remote develop still at base 5a94546172361e6c4070f81cd953bdbc80f4e151; no stacked prerequisite is required. This supersedes preparation-only publication limits for this change. No merge, live Okta configuration, persistent migration, real bootstrap/enrollment, deployment or release-history action is authorized.
-
-Publication reuses the unchanged implementation's successful same-session functional, coverage, three-engine browser, disposable SQL and SQL-security results recorded above. The fresh complete publication security gate passed (exit 0): no source/history leaks across 53 locally available commits, no transitive NuGet advisories, zero npm vulnerabilities and zero HIGH/CRITICAL findings in each backend/frontend/SQL/E2E image. This is a new full security run; the functional and separate SQL results above remain reused evidence. Keep ignored requirements, operational packages, populated setup invocations, secrets and tool/audit output unpublished. Add final commit, draft PR and actual-current-head hosted results to Notion after creation without a documentation-only commit loop. WBS 1.3 live-provider acceptance remains open.
+DaHub includes the [GNU General Public License v3 text](LICENSE).

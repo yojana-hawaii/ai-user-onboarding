@@ -1,8 +1,8 @@
+#Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
-Push-Location (Split-Path -Parent $PSScriptRoot)
-try {
-    docker compose stop api web
-    if ($LASTEXITCODE -ne 0) { throw 'Stop the development services before removing their certificate.' }
-    & (Join-Path $PSScriptRoot 'manage-dev-https.ps1') -Action Remove
+foreach ($port in 4200, 5081) {
+    if ([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains $port) {
+        throw 'Stop the native DaHub API and frontend before removing their development certificate.'
+    }
 }
-finally { Pop-Location }
+& (Join-Path $PSScriptRoot 'manage-dev-https.ps1') -Action Remove

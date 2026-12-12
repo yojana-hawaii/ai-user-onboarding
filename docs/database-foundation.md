@@ -1,8 +1,8 @@
 # Database schema and API persistence
 
-The first-release schema, including the WBS 1.7 extension, is implemented as 32 tables in the dahub_ita schema on SQL Server 2022. EF Core SQL Server and dotnet-ef remain pinned to 10.0.14. The original InitialLookups migration creates four standalone lookup tables; CompleteFirstReleaseSchema adds the remaining 27 tables and catalog seeds. WorkerAttempts adds the durable BackgroundJobAttempts table and changes the new-job retry default to four total attempts. See background-worker.md for the execution contract and migration prerequisites. Assets remains deferred. This implements the schema portion of WBS 1.2; operational OU configuration and application workflows remain separate work.
+The schema, including the mock provisioning extension, has 33 tables in the dahub_ita schema on SQL Server 2022. EF Core SQL Server is pinned to 10.0.15; the separately pinned dotnet-ef CLI is 11.0.0 and runs on the .NET 10 toolchain. InitialLookups creates four lookup tables; CompleteFirstReleaseSchema adds 27 tables, WorkerAttempts adds BackgroundJobAttempts and the four-attempt default, and MockProvisioningActions adds the durable per-step action table. Operational catalogs are loaded separately, not seeded by these public migrations. See background-worker.md for the execution contract and migration prerequisites. Assets remains deferred. Operational OU configuration and application workflows remain separate work.
 
-The model contains 307 columns covering lookup data, additive access templates, employee profiles and primary assignments, account/employment history, local users and external identities, roles/permissions, dated delegations, requests and immutable revisions, approvals and urgent authorizations, provisioning steps, audit records, helpdesk ticket records, background jobs, exports and notifications. No employee records, app users, identity links or user-role assignments are seeded. No business HTTP endpoints or external provisioning actions are introduced.
+The model contains 321 columns across 33 tables after `MockProvisioningActions`, covering lookup data, additive access templates, employee profiles and primary assignments, account/employment history, local users and external identities, roles/permissions, dated delegations, requests and immutable revisions, approvals and urgent authorizations, provisioning steps/actions, audit records, helpdesk ticket records, background jobs, exports and notifications. The new action table adds 14 columns for immutable execution identity, ownership, one prerequisite and bounded result evidence; see [the mock integration boundary](background-worker.md#mock-provisioning-boundary). No employee records, app users, identity links or user-role assignments are seeded. No business HTTP endpoints or external provisioning actions are introduced.
 
 ## Constraints and catalog data
 
@@ -12,10 +12,10 @@ The model contains 307 columns covering lookup data, additive access templates, 
 - The four employee-assignment junctions have composite primary keys and filtered unique indexes permitting at most one primary assignment. The application persistence guard below enforces required primaries before HR verification and on subsequent profile/assignment writes.
 - Worker types, workflow states, delegation date ranges, positive revisions, JSON revision/action payloads and nonblank urgent reasons use CHECK constraints. Approval, execution and resolution states remain independent. Scheduling fields preserve datetime2 UTC instants.
 - Filtered unique indexes protect non-null historical AD and Entra identifiers while allowing unknown values during import.
-- Seeds define seven roles, 19 permissions and the 39 documented role-permission grants. The WBS row mentioning 16 permissions is historical; the current v4.6 permission list and matrix govern. UrgentOperator grants only provisioning.urgent; no base role receives it, and approvals.bypass is absent.
+- Seeds define seven roles, 19 permissions and the 39 documented role-permission grants. An earlier plan listed 16 permissions; the current permission list and matrix govern. UrgentOperator grants only provisioning.urgent; no base role receives it, and approvals.bypass is absent.
 - Organization locations are no longer inserted by public migrations. Existing installed lookup IDs and edits remain untouched. Load approved locations, departments/OU paths, job titles, specialties and access templates through the explicit [organization seed upload](open-source.md); operational confirmation remains required. SQL tests create synthetic catalogs explicitly.
 
-## Verified-worker profile guard — WBS 1.2.2.3
+## Verified-worker profile guard
 
 `EmployeeProfile.ValidateVerified` requires nonblank legal names, username and email; FT/PT/Contractor/Volunteer/Student/Temporary; a start date; an optional end date no earlier than the start; and HR verification evidence. A null manager with the HR attestation represents the explicitly confirmed no-manager case. A selected manager must exist (SQL FK) and cannot be the worker. Exactly one primary department, location and job title is required. Specialties are optional, with exactly one primary when selected. No end date is mandatory for a particular worker type.
 
@@ -23,43 +23,92 @@ Both synchronous and asynchronous `DaHubDbContext.SaveChanges` validate the resu
 
 These gates protect tracked application writes. Raw SQL, `ExecuteUpdate` and `ExecuteDelete` bypass SaveChanges and must not be used for profile/workflow mutations. Controlled migrations/maintenance must enforce the same rules. HR authorization endpoints, stable-actor WorkerVerified audit generation, import and provisioning workflows remain separate work; the guard grants no authority to verify a worker. Schema, columns, relationships and migrations are unchanged. No persistent database migration or external action was executed.
 
-## Local setup
+## Windows SQL setup and data transfer
 
-With Docker Desktop running Linux containers, use PowerShell 7 on the development workstation:
+For a new database, `./scripts/setup-sql-server.ps1` (elevated) performs the instance hardening, migrations and runtime grant below and writes the connection files to `.secrets/sql/`. [Set up DaHub on a new machine](../README.md#set-up-dahub-on-a-new-machine)
+
+The Windows API can connect directly to a local SQL Server 2022 Developer instance or an approved development instance. Configure SQL Server for encrypted connections. Use a trusted SQL certificate, with `TrustServerCertificate=true` reserved for a self-signed local development instance.
+
+1. To retain data from the old computer, take a SQL Server full backup of `DaHub` while the old instance is available. Transfer the `.bak` through approved private storage and restore it to the destination SQL Server. Point the restore at the destination's data and log paths. Keep the original until readiness and the expected data are verified. [SQL Server backup and restore](https://learn.microsoft.com/en-us/sql/relational-databases/databases/copy-databases-with-backup-and-restore?view=sql-server-ver16)
+2. For a new database, or to bring a restored database up to the checked-out schema, run the pinned EF tool explicitly. Set `DAHUB_MIGRATION_CONNECTION_FILE` to the absolute path of a protected file containing the migration identity's connection string for the destination `DaHub` database. Run from the repository root, then remove the migration connection file when it is no longer needed.
+
+   ```powershell
+   dotnet tool restore
+   dotnet ef database update --project src/DaHub.Infrastructure
+   Remove-Item Env:DAHUB_MIGRATION_CONNECTION_FILE
+   ```
+
+3. Provision a dedicated application login and map its database user to `dahub_app_runtime`. On restored databases, re-create the destination login and remap the existing database user to it if the login SID changed. Keep the runtime account out of server and database administrator roles. [SQL Server login mapping](https://learn.microsoft.com/en-us/sql/sql-server/failover-clusters/troubleshoot-orphaned-users-sql-server?view=sql-server-ver16)
+4. In the API terminal, set `Database__ConnectionStringFile` to the absolute path of a protected file containing the runtime connection string and run `./scripts/start-local.ps1 -Service Api`. Use the destination SQL Server address. Check `https://localhost:5081/api/health/ready` for HTTP 200. For optional worker development with the same protected connection configuration, run `dotnet run --project src/DaHub.API --launch-profile Development -- --worker` in a separate terminal and use development-only provider settings.
+
+## Native SQL verification
+
+Set `DAHUB_TEST_SQL_CONNECTION_FILE` to the absolute path of an ignored, ACL-protected connection file for a local SQL Server 2022 test administrator. Use `Server=tcp:127.0.0.1,1433`, `Database=master`, and verified TLS for workstation use. The administrator needs permission to create and remove a disposable database and login. Use an isolated test instance configured for SQL logins so the suite can exercise the restricted application login.
 
 ```powershell
-./scripts/setup-dev-database.ps1
-./scripts/start-dev.ps1
+./scripts/test-dev-sql-security.ps1
 ./scripts/test-dev-database.ps1
 ```
 
-Setup invokes local SQL setup, applies outstanding migrations explicitly and provisions the dedicated dahub_app SQL identity. It adds that user to dahub_app_runtime. The role has explicit SELECT/INSERT/UPDATE/DELETE grants on each mutable table. AuditLog, RequestRevisions and UrgentExecutions allow SELECT/INSERT and explicitly DENY UPDATE/DELETE. Migration history is read-only. There is no schema-wide writer or schema-change grant. Production deployment must explicitly assign its own approved service identity to this role.
-
-The runtime connection is stored in Git-ignored .secrets/database-connection with restricted file permissions. Preserve it with the SQL volume. A separate protected .secrets/database-migration file holds the local administrator connection only during setup and is removed in finally. Each is mounted only into its intended service. Ordinary build/test containers receive neither; database-check alone receives the local SQL administrator password to create and remove a uniquely named disposable database and login.
-
-start-dev.ps1 enables compose.database.yaml when the runtime connection file exists. For a manual start:
-
-```powershell
-docker compose -f compose.yaml -f compose.database.yaml up -d api web
-```
-
-The API never migrates on startup. Configure ConnectionStrings:DaHub or Database:ConnectionStringFile outside Compose using protected configuration. The API rejects sa and optional/disabled encryption; TrustServerCertificate is permitted only in Development for the local SQL self-signed certificate. Deployment requires verified SQL certificates. The default development collation is SQL_Latin1_General_CP1_CI_AS.
-
-SQL readiness at https://localhost:5081/api/health/ready (also through the frontend proxy) returns 200 only when connection and migration-history checks pass, otherwise 503 with safe ProblemDetails. Liveness remains independent at /api/health/live. The [API foundation](api-foundation.md) adds aggregate SQL/AD/Entra transport health at /health and /api/health. Live directory permissions, Okta/MFA and worker integration acceptance remain separate work.
+The first command verifies encrypted TCP even when a client requests optional encryption, and checks that unsafe server features are disabled. The second verifies migrations, rollback and runtime permissions using a uniquely named synthetic database and login. Both share the native SQL Server connection configuration. The application uses its own restricted `dahub_app_runtime` identity and runs migrations only when explicitly directed.
 
 ## Migrations and rollback
 
-The checked-in C# migrations and model snapshot are the schema source of truth. Apply all outstanding migrations before deploying the API, including `InvalidatePermissionKeyChanges`, which corrects permission-name invalidation for trailing-space edits without changing the EF model. To scaffold a later migration using the deliberate source-write override:
+The checked-in C# migrations and model snapshot are the schema source of truth. Apply all outstanding migrations before deploying the API, including `InvalidatePermissionKeyChanges`, which corrects permission-name invalidation for trailing-space edits without changing the EF model. To scaffold a later migration from the workspace root:
 
 ```powershell
-docker compose -f compose.yaml -f .docker/format.compose.yaml run --rm --no-deps backend-check sh -c 'dotnet restore src/DaHub.Infrastructure && dotnet tool restore && dotnet ef migrations add MigrationName --project src/DaHub.Infrastructure --output-dir Persistence/Migrations'
+dotnet tool restore
+dotnet ef migrations add MigrationName --project src/DaHub.Infrastructure --output-dir Persistence/Migrations
 ```
 
-Use dotnet ef migrations script --idempotent --project src/DaHub.Infrastructure in the tooling container for reviewable forward SQL. Use dotnet ef migrations script CompleteFirstReleaseSchema InitialLookups --project src/DaHub.Infrastructure for SQL that rolls back the 27-table increment. Both commands work offline through the credential-free design-time factory. Database updates require the explicit migration connection file.
+Use dotnet ef migrations script --idempotent --project src/DaHub.Infrastructure from the repository root for reviewable forward SQL. Use dotnet ef migrations script CompleteFirstReleaseSchema InitialLookups --project src/DaHub.Infrastructure for SQL that rolls back the 27-table increment. Both commands work offline through the credential-free design-time factory. Database updates require the explicit migration connection file.
 
-Down removes runtime-role memberships and the role, then drops the 27 new tables in reverse dependency order. It retains the four original lookup tables and their data, including inserted site seeds, because existing sites may predate this migration and must not be deleted on a partial rollback. Upgrade again recreates the role; rerun setup to restore runtime membership. Rollback to zero also drops the original four tables. Test rollback only in disposable databases: it destroys the removed tables and their data.
+Down removes runtime-role memberships and the role, then drops the 27 new tables in reverse dependency order. It retains the four original lookup tables and their data, including inserted site seeds, because existing sites may predate this migration and must not be deleted on a partial rollback. Upgrade again recreates the role; restore runtime membership explicitly. Rollback to zero also drops the original four tables. Test rollback only in disposable databases: it destroys the removed tables and their data.
 
 The SQL integration test upgrades a populated lookup baseline, validates every table/column, primary key, specified index, trusted check and FK, exercises invalid worker/status/group/JSON/revision/date/identity/account/primary-assignment inputs, verifies the full access seed matrix, and tests actual runtime grants on all tables. It proves append-only insert/read and denied update/delete, read-only migration history, API readiness, partial rollback/data preservation, full rollback and reapplication. Ordinary verification skips this real-SQL test; test-dev-database.ps1 and security CI execute it. Test databases and logins use unique DaHub_Test_* / dahub_test_* names and are removed in finally.
+
+## Windows Server and SQL inventory
+
+This read-only preflight can run before IIS setup. Use an approved Windows Server
+2022 and SQL Server 2022 test instance. Keep host names, service account names and
+certificate inventory in restricted deployment records.
+
+1. Record the Windows release/build, instance owner and SQL edition/build. Confirm
+   the edition and licensing entitlement with the owner. Keep the SQL engine,
+   API, worker, migration and backup identities in the inventory with their roles
+   and owners. Verify that the API and worker use separate restricted runtime
+   identities and that schema and backup permissions stay with the designated
+   operators.
+2. From the intended runtime host, test TCP connectivity as each runtime identity
+   with `Encrypt=True` and `TrustServerCertificate=False`. Check the SQL certificate
+   hostname, expiry and issuing chain. A DBA can confirm encryption for each
+   runtime connection through SQL Server's connection DMV. [Microsoft SQL Server
+   TLS configuration](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/configure-sql-server-encryption?view=sql-server-ver16)
+3. From a DBA-approved session connected to the application database, run the
+   queries below. Check for SQL Server major version 16, encrypted TCP, TDE
+   state 3 and a recent full backup encrypted with the approved certificate.
+   Confirm backup scheduling and separate, recoverable custody of the backup and
+   TDE certificates and private keys. Record evidence and any missing control.
+   Run a restore drill as part of deployment. [TDE](https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption?view=sql-server-ver16)
+   [Backup encryption](https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/backup-encryption?view=sql-server-ver16)
+
+```sql
+SELECT SERVERPROPERTY('ProductVersion') AS product_version,
+       SERVERPROPERTY('Edition') AS edition;
+
+SELECT net_transport, encrypt_option
+FROM sys.dm_exec_connections
+WHERE session_id = @@SPID;
+
+SELECT encryption_state
+FROM sys.dm_database_encryption_keys
+WHERE database_id = DB_ID();
+
+SELECT TOP (1) backup_finish_date, key_algorithm, encryptor_type, is_copy_only
+FROM msdb.dbo.backupset
+WHERE database_name = DB_NAME() AND type = 'D'
+ORDER BY backup_finish_date DESC, backup_set_id DESC;
+```
 
 ## Remaining service work
 

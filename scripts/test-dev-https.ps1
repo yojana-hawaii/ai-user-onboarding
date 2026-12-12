@@ -19,7 +19,9 @@ try {
 
     $acl = [System.Security.AccessControl.DirectorySecurity]::new($certificateDirectory,[System.Security.AccessControl.AccessControlSections]::Access)
     $acl.SetAccessRuleProtection($true,$false)
-    foreach ($rule in @($acl.Access)) { $acl.RemoveAccessRuleSpecific($rule) }
+    foreach ($rule in $acl.GetAccessRules($true, $false, [System.Security.Principal.SecurityIdentifier])) {
+        $acl.RemoveAccessRuleSpecific($rule)
+    }
     foreach ($principal in @([System.Security.Principal.WindowsIdentity]::GetCurrent().Name,'SYSTEM')) {
         $acl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new($principal,'FullControl','ContainerInherit,ObjectInherit','None','Allow'))
     }

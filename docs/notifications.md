@@ -1,4 +1,4 @@
-# Core notification delivery — WBS 1.8
+# Core notification delivery
 
 `INotificationService.EnqueueAsync` persists a `NotificationRetry` job before any
 external send. The separate worker handles the initial attempt and up to three
@@ -9,9 +9,9 @@ AttemptCount. A successful retry never overwrites earlier failure evidence.
 The API registers only the queue service; the worker registers delivery transports.
 Callers must authorize the originating action and enqueue within the workflow
 transaction when intent and workflow changes must commit together. No public send
-endpoint is exposed. Lifecycle event/recipient routing, current-revision checks,
-duplicate-event suppression and WBS 1.7 IT-alert wiring remain later integration
-work. Notices carry information, never approval authority. Delivery failure cannot
+endpoint is exposed. Lifecycle event routing, current-revision checks and
+duplicate-event suppression remain later integration work. Notices carry
+information, never approval authority. Delivery failure cannot
 block access disabling or resolve pending approval/EHR work.
 
 ## Channels and configuration
@@ -23,7 +23,7 @@ consent/opt-out rules, approved recipients and receipt reconciliation await a pr
 decision. SMS content must exclude sensitive employee details and PHI.
 
 Live configuration is opt-in on the **worker**, using `Notifications:<channel>:Mode=Live`.
-Do not enable it in the default Compose file. Supply only the secrets/network access
+Enable it only in the explicitly configured worker. Supply only the secrets and network access
 that this worker needs through a separately reviewed deployment overlay. Existing
 worker mounts contain only database credentials; this implementation adds no live
 secret mounts or tenant configuration.
@@ -51,6 +51,18 @@ Webhook HTTP clients disable redirects and cookies and bypass URI-logging handle
 Never enable raw SMTP, HttpClient, EF or provider diagnostics on this worker. Secret
 files require restricted ACLs and approved deployment storage. Persist no credentials,
 password links/tokens, raw provider errors or PHI in payloads, logs or messages.
+
+## Worker failure alerts
+
+Set `Notifications:WorkerFailure:Teams` or `Notifications:WorkerFailure:Slack` to
+an approved IT alias, and/or set `Notifications:WorkerFailure:Email` to an approved
+IT mailbox or distribution address. Configure one destination per selected channel.
+With Live delivery, the configured destination must also appear in that transport's
+approved destinations or recipients. An empty section leaves alert routing disabled.
+Restart the worker to apply configuration changes. Queued alerts for destinations
+that have been removed or replaced fail without sending. Each alert body contains
+only the job ID, attempt number and a prompt to review stored evidence. Notification
+job failures emit critical events and do not enqueue further alerts.
 
 ## Evidence and failure semantics
 
