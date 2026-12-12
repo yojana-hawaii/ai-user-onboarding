@@ -12,10 +12,10 @@ $npm = if ($IsWindows) { 'npm.cmd' } else { 'npm' }
 & $npm install --prefix $prefix --ignore-scripts --no-audit --no-fund --save-exact "npm@$version" | Out-Host
 $modules = Join-Path $prefix 'node_modules/npm/node_modules'
 $cli = Join-Path $prefix 'node_modules/npm/bin/npm-cli.js'
-node $cli install --prefix $patches --ignore-scripts --no-audit --no-fund --save-exact 'undici@6.29.1' 'picomatch@npm:@ryotsu/picomatch@4.0.7-a' 'minimatch@11.0.8' | Out-Host
+node $cli install --prefix $patches --ignore-scripts --no-audit --no-fund --save-exact 'undici@6.29.1' 'picomatch@npm:@ryotsu/picomatch@4.0.7-a' 'minimatch@11.0.12' | Out-Host
 $lock = Get-Content -LiteralPath (Join-Path $patches 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable
 if ($lock.packages['node_modules/picomatch'].integrity -cne $integrity) { throw 'Unexpected picomatch distribution integrity.' }
-if ($lock.packages['node_modules/minimatch'].integrity -cne 'sha512-nFQuYSTVrGvysVBps5Ih+0BdnYFN/Cj3C816r6+p7yK+FHrVLGE4O4N9AFwykrlNlvM2HYt+Rad1Uiro6h88Ig==') {
+if ($lock.packages['node_modules/minimatch'].integrity -cne 'sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==') {
     throw 'Unexpected minimatch distribution integrity.'
 }
 foreach ($package in @('undici', 'tinyglobby/node_modules/picomatch', 'minimatch')) {
