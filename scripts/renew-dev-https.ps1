@@ -1,18 +1,8 @@
+#Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
-Push-Location (Split-Path -Parent $PSScriptRoot)
-try {
-    $running = @(docker compose ps --status running --services | Where-Object { $_ -in @('api','web') })
-    if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect Docker. Stop DaHub before changing its certificate.' }
-    if ($running.Count) {
-        docker compose stop @running
-        if ($LASTEXITCODE -ne 0) { throw 'Could not stop the development services.' }
-    }
-    try { & (Join-Path $PSScriptRoot 'manage-dev-https.ps1') -Action Renew }
-    finally {
-        if ($running.Count) {
-            docker compose up -d @running
-            if ($LASTEXITCODE -ne 0) { throw 'Certificate operation finished, but development services could not restart.' }
-        }
+foreach ($port in 4200, 5081) {
+    if ([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains $port) {
+        throw 'Stop the native DaHub API and frontend before renewing their development certificate.'
     }
 }
-finally { Pop-Location }
+& (Join-Path $PSScriptRoot 'manage-dev-https.ps1') -Action Renew

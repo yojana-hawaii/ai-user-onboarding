@@ -1,2 +1,2 @@
-// Isolated E2E network only. Daily development retains its verified HTTPS proxy.
-module.exports = { '/api/**': { target: 'http://e2e-api:5080', secure: true } };
+// The browser test API is bound to loopback. Daily development uses HTTPS.
+module.exports = { '/api/**': { target: 'http://127.0.0.1:5080' } };

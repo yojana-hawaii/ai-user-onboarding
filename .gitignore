@@ -36,9 +36,6 @@ ScaffoldingReadMe.txt
 # NuGet Symbol Packages
 *.snupkg
 
-# dotenv environment variables file
-.env
-
 # Others
 ~$*
 *~
@@ -57,14 +54,11 @@ TestResult.xml
 nunit-*.xml
 
 # DaHub development workspace
-# Build output and local tools
-**/bin/
-**/obj/
+# Build output and local tools (bin/, obj/ and TestResults/ are covered above)
 **/node_modules/
 **/dist/
 **/.angular/
 **/coverage/
-**/TestResults/
 .tools/
 .vs/
 .idea/

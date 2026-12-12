@@ -14,35 +14,98 @@ permissions:
 jobs:
   verify:
     name: Build, test and format
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build development tools
-        run: docker compose build backend-check web-check
-      - name: Verify inside development containers
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+      - name: Build, test and format with native tools
         shell: pwsh
-        run: ./scripts/verify.ps1
+        run: ./scripts/verify.ps1 -InstallBrowsers
 
   security:
     name: Security checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Build development tools
-        run: docker compose build backend-check web-check
-      - name: Scan secrets, dependencies and base images
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.0
+          package-manager-cache: false
+      - name: Install Gitleaks
+        shell: bash
+        run: |
+          version=8.30.1
+          asset="gitleaks_${version}_linux_x64.tar.gz"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${version}"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/$asset"
+          printf '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  %s\n' "$asset" | sha256sum -c -
+          mkdir -p gitleaks-bin
+          tar -xzf "$asset" -C gitleaks-bin gitleaks
+          printf '%s\n' "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+      - name: Scan source, history and dependencies
         shell: pwsh
         run: ./scripts/verify-security.ps1
-      - name: Verify SQL Server encryption and restrictions
+      - name: Install local SQL Server 2022
+        shell: bash
+        run: |
+          signing_key="$RUNNER_TEMP/dahub-mssql-signing.asc"
+          curl -fsSLo "$signing_key" https://packages.microsoft.com/keys/microsoft.asc
+          fingerprint="$(gpg --batch --show-keys --with-colons "$signing_key" | awk -F: '$1 == "fpr" && !seen { print $10; seen=1 }')"
+          test "$fingerprint" = BC528686B50D79E339D3721CEB3E94ADBE1229CF
+          sudo gpg --batch --dearmor --yes -o /usr/share/keyrings/dahub-mssql.gpg "$signing_key"
+          sudo chmod 0644 /usr/share/keyrings/dahub-mssql.gpg
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/dahub-mssql.gpg] https://packages.microsoft.com/ubuntu/22.04/mssql-server-2022 jammy main' |
+            sudo tee /etc/apt/sources.list.d/dahub-mssql.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends mssql-server
+          umask 077
+          cert="$RUNNER_TEMP/dahub-sql-tls.pem"
+          key="$RUNNER_TEMP/dahub-sql-tls.key"
+          openssl req -x509 -nodes -newkey rsa:2048 -sha256 -days 1 -subj '/CN=localhost' \
+            -addext 'subjectAltName=IP:127.0.0.1' -keyout "$key" -out "$cert"
+          sudo install -d -m 700 -o mssql -g mssql /var/opt/mssql/dahub-ci-tls
+          sudo install -m 600 -o mssql -g mssql "$cert" /var/opt/mssql/dahub-ci-tls/server.pem
+          sudo install -m 600 -o mssql -g mssql "$key" /var/opt/mssql/dahub-ci-tls/server.key
+          rm -f "$key"
+          sudo /opt/mssql/bin/mssql-conf set network.ipaddress 127.0.0.1
+          sudo /opt/mssql/bin/mssql-conf set network.tlscert /var/opt/mssql/dahub-ci-tls/server.pem
+          sudo /opt/mssql/bin/mssql-conf set network.tlskey /var/opt/mssql/dahub-ci-tls/server.key
+          sudo /opt/mssql/bin/mssql-conf set network.forceencryption 1
+          sudo /opt/mssql/bin/mssql-conf set network.tlsprotocols 1.2
+
+          admin_password="Aa1!$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$admin_password"
+          sudo MSSQL_PID=Developer ACCEPT_EULA=Y MSSQL_SA_PASSWORD="$admin_password" /opt/mssql/bin/mssql-conf -n setup
+          config="$RUNNER_TEMP/dahub-sql-test"
+          printf 'Server=tcp:127.0.0.1,1433;Database=master;User ID=sa;Password=%s;Encrypt=True;TrustServerCertificate=False;Server Certificate="%s";Connect Retry Count=3;' "$admin_password" "$cert" > "$config"
+          printf 'DAHUB_TEST_SQL_CONNECTION_FILE=%s\n' "$config" >> "$GITHUB_ENV"
+          for attempt in {1..30}; do
+            if timeout 1 bash -c ': >/dev/tcp/127.0.0.1/1433' 2>/dev/null; then
+              ss -H -ltn 'sport = :1433' | awk '$4 !~ /^(127\.0\.0\.1|\[::1\]):1433$/ { exit 1 }'
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Verify native SQL encryption and disposable migrations
         shell: pwsh
         run: |
-          ./scripts/setup-dev-sql.ps1
           ./scripts/test-dev-sql-security.ps1
           ./scripts/test-dev-database.ps1

@@ -49,7 +49,7 @@ public static class ApiFoundation
                     rollOnFileSizeLimit: true, retainedFileCountLimit: 14, shared: true);
             foreach (var sink in services.GetServices<ILogEventSink>())
                 configuration.WriteTo.Sink(sink);
-        });
+        }, preserveStaticLogger: true);
     }
 
     public static void UseApiFoundation(this WebApplication app)
