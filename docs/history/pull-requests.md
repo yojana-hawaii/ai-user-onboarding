@@ -9,6 +9,7 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - Applies the remaining updates from [PR #107](https://github.com/yojana-hawaii/ai-user-onboarding/pull/107) to the `develop` baseline. All TypeScript ESLint packages resolve at 8.75.0. ESLint stays at 10.16.0 and Angular ESLint stays at 22.8.0.
 - Pins the frontend dependency and verification npm copy to minimatch 11.0.12. The regenerated lockfile resolves a single minimatch version, and the verification npm setup checks the patched distribution's integrity. [Minimatch advisory](https://github.com/advisories/GHSA-3924-r96c-gp9w)
 - Local verification passed the security gate, Release build, lint, formatting, coverage thresholds, and all 39 Chromium, Firefox, and WebKit browser tests. The npm audit reported one moderate css-what finding and no high or critical findings. The isolated Windows run excluded one User Secrets test because it uses the Windows profile path. The native SQL checks are part of hosted CI.
+- [PR #109](https://github.com/yojana-hawaii/ai-user-onboarding/pull/109) was squash-merged into `develop` on December 12, 2026 at [ec8aaa0](https://github.com/yojana-hawaii/ai-user-onboarding/commit/ec8aaa00c0510450709efdf512b785ce7e77a697). The merged tree matched the tested PR head. Build, test and format and Security checks passed in the [automatic develop push run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49030874325), including native SQL encryption and disposable migrations.
 
 ### Windows setup review follow-up — December 10, 2026
 
