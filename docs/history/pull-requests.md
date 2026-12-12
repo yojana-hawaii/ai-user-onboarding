@@ -4,6 +4,12 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### TypeScript ESLint and minimatch updates — December 11, 2026
+
+- Applies the remaining updates from [PR #107](https://github.com/yojana-hawaii/ai-user-onboarding/pull/107) to the `develop` baseline. All TypeScript ESLint packages resolve at 8.75.0. ESLint stays at 10.16.0 and Angular ESLint stays at 22.8.0.
+- Pins the frontend dependency and verification npm copy to minimatch 11.0.12. The regenerated lockfile resolves a single minimatch version, and the verification npm setup checks the patched distribution's integrity. [Minimatch advisory](https://github.com/advisories/GHSA-3924-r96c-gp9w)
+- Local verification passed the security gate, Release build, lint, formatting, coverage thresholds, and all 39 Chromium, Firefox, and WebKit browser tests. The npm audit reported one moderate css-what finding and no high or critical findings. The isolated Windows run excluded one User Secrets test because it uses the Windows profile path. The native SQL checks are part of hosted CI.
+
 ### Windows setup review follow-up — December 10, 2026
 
 - Integrates current develop into PR #103 and preserves the newer local IIS and Okta acceptance record and dependency history. The database guide now refers to EF Core 10.0.15.
