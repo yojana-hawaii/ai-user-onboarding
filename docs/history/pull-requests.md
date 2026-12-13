@@ -4,6 +4,12 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Aligned dependency updates — December 12, 2026
+
+- Applies the dependency updates from PRs #112–#120 to `develop`. Vitest and its V8 coverage provider are both 5.1.2. Playwright is 1.65.2, css-what is 8.1.0, and both CI jobs use setup-node 7.2.0.
+- OpenIdConnect, OpenApi, and Mvc.Testing are aligned at 10.0.16. The dotnet-ef tool is 11.0.1. The API keeps Microsoft.Bcl.Cryptography 10.0.16 on .NET 10.
+- Local security and isolated functional verification passed, including 37 frontend tests and all 39 browser tests across Chromium, Firefox, and WebKit. The npm audit reported zero vulnerabilities. The isolated Windows run excluded one profile-dependent User Secrets test, and native SQL checks run separately in hosted CI.
+
 ### TypeScript ESLint and minimatch updates — December 11, 2026
 
 - Applies the remaining updates from [PR #107](https://github.com/yojana-hawaii/ai-user-onboarding/pull/107) to the `develop` baseline. All TypeScript ESLint packages resolve at 8.75.0. ESLint stays at 10.16.0 and Angular ESLint stays at 22.8.0.
