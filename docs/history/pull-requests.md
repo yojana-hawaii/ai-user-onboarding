@@ -4,6 +4,13 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Active onboarding lookup API — December 14, 2026
+
+- WBS 2.1 adds a read-only onboarding lookup endpoint protected by `requests.submit`. It provides active IDs and labels for all four catalogs and reads committed changes on the next request. Admin catalog maintenance retains `templates.manage`.
+- Browser scenarios cover creating a department with an OU path and creating and deactivating a specialty. API tests cover authorization, inactive filtering, duplicate job titles, and both EHR default values. The disposable SQL Server suite checks that all four catalogs reflect creates, edits, deactivations and reactivations in the onboarding response.
+- Verification uses an isolated Windows build and coverage run, Chromium, Firefox and WebKit, and the local security gate. The isolated run excludes one Windows profile-dependent User Secrets test. Hosted CI supplies the disposable SQL Server evidence because the workstation lacks a protected test administrator connection.
+- WBS 3.1.2 consumes the accepted API and owns onboarding dropdown browser acceptance.
+
 ### Reference data review follow-up — December 13, 2026
 
 - Resolves the PR #96 documentation conflicts with develop. The reference data page clears the previous catalog's entries during loading and keeps obsolete responses from changing the current catalog's state.

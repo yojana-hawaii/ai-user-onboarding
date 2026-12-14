@@ -55,19 +55,22 @@ internal static class LookupSqlAssertions
             await restoreAudit.ExecuteNonQueryAsync();
         }
 
-        var catalogs = new (string Path, string Json)[]
+        var catalogs = new (string Path, string OptionsKey, string Json)[]
         {
-            ("locations", """{"siteCode":"LOOKUP-SQL","name":"Synthetic SQL lookup"}"""),
-            ("departments", """{"name":"Synthetic SQL lookup","ouPath":"OU=Synthetic,DC=example,DC=test"}"""),
-            ("job-titles", """{"title":"Synthetic SQL lookup","ehrAccessDefault":true}"""),
-            ("specialties", """{"name":"Synthetic SQL lookup","description":"Example"}""")
+            ("locations", "locations", """{"siteCode":"LOOKUP-SQL","name":"Synthetic SQL lookup"}"""),
+            ("departments", "departments", """{"name":"Synthetic SQL lookup","ouPath":"OU=Synthetic,DC=example,DC=test"}"""),
+            ("job-titles", "jobTitles", """{"title":"Synthetic SQL lookup","ehrAccessDefault":true}"""),
+            ("specialties", "specialties", """{"name":"Synthetic SQL lookup","description":"Example"}""")
         };
-        foreach (var (path, json) in catalogs)
+        foreach (var (path, optionsKey, json) in catalogs)
         {
             var collection = "/api/admin/" + path;
             using var created = await client.PostAsync(collection, new StringContent(json, Encoding.UTF8, "application/json"));
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
             var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+            var createdOptions = await GetOnboardingOptionsAsync(optionsKey);
+            Assert.Contains(createdOptions, option => option.GetProperty("id").GetInt32() == id
+                && option.GetProperty("label").GetString() == "Synthetic SQL lookup");
             var item = $"{collection}/{id}";
             using var duplicate = await client.PostAsync(collection, new StringContent(json, Encoding.UTF8, "application/json"));
             Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
@@ -76,18 +79,31 @@ internal static class LookupSqlAssertions
             using var updated = await client.PutAsync(item,
                 new StringContent(json.Replace("Synthetic SQL lookup", "Renamed SQL lookup", StringComparison.Ordinal), Encoding.UTF8, "application/json"));
             Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+            var updatedOptions = await GetOnboardingOptionsAsync(optionsKey);
+            Assert.Contains(updatedOptions, option => option.GetProperty("id").GetInt32() == id
+                && option.GetProperty("label").GetString() == "Renamed SQL lookup");
             using var deactivated = await client.PatchAsync(item + "/deactivate", null);
             Assert.Equal(HttpStatusCode.NoContent, deactivated.StatusCode);
             var active = await client.GetFromJsonAsync<JsonElement[]>(collection);
             Assert.DoesNotContain(active!, row => row.GetProperty("id").GetInt32() == id);
+            Assert.DoesNotContain(await GetOnboardingOptionsAsync(optionsKey), option => option.GetProperty("id").GetInt32() == id);
             using var reactivated = await client.PatchAsync(item + "/activate", null);
             Assert.Equal(HttpStatusCode.NoContent, reactivated.StatusCode);
             var records = await client.GetFromJsonAsync<JsonElement[]>(collection);
             Assert.Contains(records!, row => row.GetProperty("id").GetInt32() == id);
+            var reactivatedOptions = await GetOnboardingOptionsAsync(optionsKey);
+            Assert.Contains(reactivatedOptions, option => option.GetProperty("id").GetInt32() == id
+                && option.GetProperty("label").GetString() == "Renamed SQL lookup");
             var auditKey = $$"""{"Catalog":"{{path}}","Id":{{id}}}""";
             var audit = await db.AuditLog.Where(x => x.NewValueJson == auditKey).OrderBy(x => x.Id).ToArrayAsync();
             Assert.Equal(["LookupCreated", "LookupUpdated", "LookupDeactivated", "LookupActivated"], audit.Select(x => x.ActionType));
             Assert.All(audit, row => Assert.Equal(actorId, row.ActorUserId));
+        }
+
+        async Task<JsonElement[]> GetOnboardingOptionsAsync(string key)
+        {
+            var lookups = await client.GetFromJsonAsync<JsonElement>("/api/onboarding/lookups");
+            return lookups.GetProperty(key).EnumerateArray().ToArray();
         }
     }
 }
