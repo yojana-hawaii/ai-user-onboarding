@@ -134,18 +134,20 @@ describe('Reference data administration', () => {
   });
 
   it.each([
-    [400, 'Check the required fields'],
-    [409, 'already exists'],
-    [404, 'no longer exists'],
-    [403, 'Reference data unavailable'],
-  ])('explains a %s response', (status, text) => {
+    [400, null, 'Check the required fields'],
+    [409, 'urn:dahub:lookup:duplicate-key', 'already exists'],
+    [409, 'urn:dahub:lookup:concurrent-change', 'catalog changed'],
+    [404, null, 'no longer exists'],
+    [403, null, 'Reference data unavailable'],
+    [500, null, 'Reference data unavailable'],
+  ])('explains a %s response (%s)', (status, type, text) => {
     const { page, http } = setup();
     http.expectOne(listUrl('locations')).flush([]);
     page.select(catalogs[3]);
     http.expectOne(listUrl('specialties')).flush([]);
     page.set('name', 'Specialty');
     page.save();
-    http.expectOne('/api/admin/specialties').flush(null, { status, statusText: 'Error' });
+    http.expectOne('/api/admin/specialties').flush({ type }, { status, statusText: 'Error' });
     expect(page.message()).toContain(text);
     expect(page.busy()).toBe(false);
     http.verify();
@@ -163,5 +165,37 @@ describe('Reference data administration', () => {
     const { page, http } = setup();
     http.expectOne(listUrl('locations')).flush(null, { status: 500, statusText: 'Error' });
     expect(page.message()).toContain('unavailable');
+  });
+
+  it('removes old row actions when the selected catalog fails to load', () => {
+    const { fixture, page, http } = setup();
+    http.expectOne(listUrl('locations')).flush([site]);
+    const element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    expect(element.querySelectorAll('tbody button')).toHaveLength(2);
+
+    page.select(catalogs[1]);
+    http.expectOne(listUrl('departments')).flush(null, { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('tbody button')).toHaveLength(0);
+    expect(element.textContent).not.toContain(site.name);
+    expect(page.message()).toContain('unavailable');
+    http.verify();
+  });
+
+  it('keeps the current catalog loading when a previous request fails', () => {
+    const { page, http } = setup();
+    const stale = http.expectOne(listUrl('locations'));
+    page.select(catalogs[1]);
+    const current = http.expectOne(listUrl('departments'));
+
+    stale.flush(null, { status: 500, statusText: 'Error' });
+    expect(page.busy()).toBe(true);
+    expect(page.message()).toBe('');
+
+    current.flush([]);
+    expect(page.busy()).toBe(false);
+    http.verify();
   });
 });

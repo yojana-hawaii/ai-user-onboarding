@@ -133,7 +133,7 @@ public sealed class SqlServerMigrationTests
 
             await ExecuteAsync(server, $"CREATE LOGIN [{login}] WITH PASSWORD=N'{password}', CHECK_POLICY=ON");
             await ExecuteAsync(connection, $"CREATE USER [{login}] FOR LOGIN [{login}]; GRANT CONNECT TO [{login}];");
-            await ExecuteAsync(connection, $"ALTER ROLE [dahub_app_runtime] ADD MEMBER [{login}]");
+            await VerifySetupRuntimeGrantAsync(connection, login);
             var runtime = new SqlConnectionStringBuilder(admin.ConnectionString)
             {
                 IntegratedSecurity = false,
@@ -172,13 +172,14 @@ public sealed class SqlServerMigrationTests
             }
 
             await SeedSqlAssertions.VerifyAsync(runtime.ConnectionString);
+            await LookupSqlAssertions.VerifyAsync(connection, runtime.ConnectionString);
             await EnrollmentSqlAssertions.VerifyAsync(runtime.ConnectionString);
 
             // Partial rollback must preserve operator data without installing any site seeds on upgrade.
             await context.GetService<IMigrator>().MigrateAsync(baseline);
             Assert.Equal("Synthetic clinic", (await context.Locations.AsNoTracking().SingleAsync(x => x.SiteCode == "TEST")).Name);
             await context.Database.MigrateAsync();
-            Assert.Equal(6, await context.Locations.CountAsync());
+            Assert.Equal(7, await context.Locations.CountAsync());
 
             // Exercise Down on this disposable database, never the developer's DaHub database.
             await context.GetService<IMigrator>().MigrateAsync("0");
@@ -297,6 +298,33 @@ public sealed class SqlServerMigrationTests
     private static DaHubDbContext CreateContext(string connection) => new(
         new DbContextOptionsBuilder<DaHubDbContext>()
             .UseSqlServer(connection, sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", DaHubDbContext.Schema)).Options);
+
+    private static async Task VerifySetupRuntimeGrantAsync(SqlConnection connection, string login)
+    {
+        var sql = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "grant-runtime.sql"));
+        await using var grant = new SqlCommand(sql, connection);
+        grant.Parameters.Add("@account", System.Data.SqlDbType.NVarChar, 128).Value = login;
+        await using var membership = new SqlCommand("SELECT IS_ROLEMEMBER(N'dahub_app_runtime', @account);", connection);
+        membership.Parameters.Add("@account", System.Data.SqlDbType.NVarChar, 128).Value = login;
+
+        foreach (var (assign, remove) in new (string, string)[]
+        {
+            ($"ALTER ROLE db_datareader ADD MEMBER [{login}]", $"ALTER ROLE db_datareader DROP MEMBER [{login}]"),
+            ($"GRANT SELECT ON SCHEMA::dbo TO [{login}]", $"REVOKE SELECT ON SCHEMA::dbo FROM [{login}]")
+        })
+        {
+            await ExecuteAsync(connection, assign);
+            var error = await Assert.ThrowsAsync<SqlException>(() => grant.ExecuteNonQueryAsync());
+            Assert.Contains("outside the approved DaHub runtime role", error.Message);
+            Assert.Equal(51000, error.Number);
+            Assert.Equal(0, (int)(await membership.ExecuteScalarAsync())!);
+            await ExecuteAsync(connection, remove);
+        }
+
+        await grant.ExecuteNonQueryAsync();
+        await grant.ExecuteNonQueryAsync();
+        Assert.Equal(1, (int)(await membership.ExecuteScalarAsync())!);
+    }
 
     private static async Task ExecuteAsync(SqlConnection connection, string sql)
     {

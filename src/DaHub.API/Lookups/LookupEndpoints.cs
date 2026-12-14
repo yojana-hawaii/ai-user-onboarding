@@ -18,6 +18,7 @@ public sealed record SpecialtyInput(string Name, string? Description = null);
 public static class LookupEndpoints
 {
     private sealed class LookupConflictException : Exception;
+    private sealed class InvalidLookupInputException : Exception;
 
     public static void MapLookups(this WebApplication app)
     {
@@ -62,7 +63,7 @@ public static class LookupEndpoints
         group.MapPost("/" + path, (TInput? input, HttpContext context, DaHubDbContext database, TimeProvider clock) =>
             HandleAsync(context, async () =>
             {
-                if (input is null || !valid(input)) throw new ArgumentException(null, nameof(input));
+                if (input is null || !valid(input)) throw new InvalidLookupInputException();
                 await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, context.RequestAborted);
                 await EnsureUniqueAsync(set(database), rowKey, inputKey(input), null, context.RequestAborted);
                 var entity = create(input);
@@ -78,7 +79,7 @@ public static class LookupEndpoints
         group.MapPut("/" + path + "/{id:int}", (int id, TInput? input, HttpContext context, DaHubDbContext database, TimeProvider clock) =>
             HandleAsync(context, async () =>
             {
-                if (input is null || !valid(input)) throw new ArgumentException(null, nameof(input));
+                if (input is null || !valid(input)) throw new InvalidLookupInputException();
                 await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, context.RequestAborted);
                 var entity = await set(database).SingleOrDefaultAsync(x => x.Id == id, context.RequestAborted);
                 if (entity is null) return Results.Problem(statusCode: 404, title: "Catalog entry not found");
@@ -143,14 +144,21 @@ public static class LookupEndpoints
     {
         context.Response.Headers.CacheControl = "no-store";
         try { return await operation(); }
-        catch (ArgumentException)
+        catch (InvalidLookupInputException)
         {
             return Results.Problem(statusCode: 400, title: "Invalid catalog entry",
                 detail: "Required text must be nonblank, within its length limit, without surrounding whitespace or control characters.");
         }
-        catch (LookupConflictException) { return Results.Problem(statusCode: 409, title: "Catalog key already exists"); }
-        catch (DbUpdateException) { return Results.Problem(statusCode: 409, title: "Catalog conflict"); }
+        catch (Exception exception) when (exception is LookupConflictException ||
+            exception.GetBaseException() is SqlException { Number: 2601 or 2627 })
+        {
+            return Results.Problem(statusCode: 409, type: "urn:dahub:lookup:duplicate-key",
+                title: "Catalog key already exists");
+        }
         catch (Exception exception) when (exception.GetBaseException() is SqlException { Number: 1205 })
-        { return Results.Problem(statusCode: 409, title: "Concurrent catalog change; reload and retry"); }
+        {
+            return Results.Problem(statusCode: 409, type: "urn:dahub:lookup:concurrent-change",
+                title: "Concurrent catalog change; reload and retry");
+        }
     }
 }

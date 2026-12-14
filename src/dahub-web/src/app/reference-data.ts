@@ -246,6 +246,7 @@ export class ReferenceData {
 
   private load(message = '') {
     const path = this.catalog().path;
+    this.rows.set([]);
     this.busy.set(true);
     this.http.get<Row[]>('/api/admin/' + path, { params: { includeInactive: true } }).subscribe({
       next: (rows) => {
@@ -255,7 +256,9 @@ export class ReferenceData {
         this.message.set(message);
         this.busy.set(false);
       },
-      error: (error: HttpErrorResponse) => this.failed(error),
+      error: (error: HttpErrorResponse) => {
+        if (path === this.catalog().path) this.failed(error);
+      },
     });
   }
 
@@ -264,11 +267,13 @@ export class ReferenceData {
     this.message.set(
       error.status === 400
         ? 'Check the required fields, length limits and surrounding spaces.'
-        : error.status === 409
+        : error.status === 409 && error.error?.type === 'urn:dahub:lookup:duplicate-key'
           ? 'That entry already exists, including among inactive entries.'
-          : error.status === 404
-            ? 'That entry no longer exists. Reload the list.'
-            : 'Reference data unavailable. Check your permissions and connection.',
+          : error.status === 409 && error.error?.type === 'urn:dahub:lookup:concurrent-change'
+            ? 'The catalog changed while you were editing. Reload the list and try again.'
+            : error.status === 404
+              ? 'That entry no longer exists. Reload the list.'
+              : 'Reference data unavailable. Check your permissions and connection.',
     );
   }
 }

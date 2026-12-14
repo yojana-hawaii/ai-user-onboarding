@@ -1,12 +1,12 @@
-# API foundation — WBS 1.5
+# API foundation
 
 The API uses .NET 10 and its existing server-side Okta session boundary. This foundation adds no employee workflow, role administration, directory mutation or production deployment.
 
 ## IIS verification and deployment acceptance
 
-WBS 1.5.5.1 covers the published application on local Windows 11 IIS. Verify that HTTP port 80 returns a 301 redirect to the equivalent HTTPS URL with the path and query preserved, HTTPS port 443 presents a trusted certificate valid for the hostname, and the API serves no plaintext responses. WBS 1.5.5 also covers local HSTS, the TLS minimum, and frontend mixed-content checks. [Local IIS verification procedure](windows-11-iis-verification.md)
+For a local IIS site (verified on Windows 11), verify that HTTP port 80 returns a 301 redirect to the equivalent HTTPS URL with the path and query preserved, HTTPS port 443 presents a trusted certificate valid for the hostname, and the API serves no plaintext responses. Also check HSTS, the TLS minimum, and frontend mixed content. [Local IIS verification procedure](iis-deployment.md)
 
-WBS 1.10.2 covers the Windows Server 2022 deployment. Verify IIS bindings, certificate trust and recovery, HTTP redirects, HSTS on HTTPS responses including errors, TLS 1.2 or later, and same-origin frontend and API traffic without mixed content. Web and worker restart and SQL connectivity remain part of that acceptance.
+For a Windows Server 2022 deployment, verify IIS bindings, certificate trust and recovery, HTTP redirects, HSTS on HTTPS responses including errors, TLS 1.2 or later, and same-origin frontend and API traffic without mixed content. Also confirm that the web app and worker restart cleanly and connect to SQL.
 
 ## Errors and input validation
 
@@ -34,7 +34,7 @@ No real directory endpoints are configured by this implementation. Validate live
 
 ## Secrets and deployment checklist
 
-Standard ASP.NET configuration loads Development user secrets for ID `dahub-api-development` and environment variables. Never run `user-secrets list` on real credentials in captured output. Prefer ignored, ACL-protected secret files with read access limited to the intended process identity. User secrets are a local development convenience and are stored without encryption.
+Standard ASP.NET configuration loads Development user secrets for ID `dahub-api-development` and environment variables. Never run `user-secrets list` on real credentials in captured output. Native Development stores the Okta client secret in user secrets, as described in [Authentication](authentication.md#configure-a-development-tenant). For IIS and deployment, prefer ignored, ACL-protected secret files with read access limited to the intended process identity. User secrets are a local development convenience and are stored without encryption.
 
 | Configuration/environment name | Purpose |
 | --- | --- |
