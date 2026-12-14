@@ -4,6 +4,13 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Reference data review follow-up — December 13, 2026
+
+- Resolves the PR #96 documentation conflicts with develop. The reference data page clears the previous catalog's entries during loading and keeps obsolete responses from changing the current catalog's state.
+- Duplicate lookup keys and concurrent writes have distinct API responses. Unexpected storage failures use the standard API error handler.
+- The disposable SQL suite exercises create, update, deactivate and reactivate through the API with the restricted runtime login. It checks duplicate rejection and rollback when the database rejects the audit insert. Onboarding dropdown acceptance remains open.
+- Local security and isolated functional verification passed. DaHub.Core line coverage was 100%, all 50 frontend tests passed, and all 42 Chromium, Firefox and WebKit tests passed. The local run excluded one profile-dependent User Secrets test. The workstation login lacks SQL administrator access, so hosted CI will verify the disposable database tests.
+
 ### Aligned dependency updates — December 12, 2026
 
 - Applies the dependency updates from PRs #112–#120 to `develop`. Vitest and its V8 coverage provider are both 5.1.2. Playwright is 1.65.2, css-what is 8.1.0, and both CI jobs use setup-node 7.2.0.
@@ -57,6 +64,15 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - The change targets `develop` and affects Markdown only. Whitespace checks passed and the referenced project path exists. No application code, configuration or Okta tenant setting changed.
 - Gitleaks was not installed on the preparing workstation, so `./scripts/verify-security.ps1` was not run locally. Hosted **Build, test and format** and **Security checks** on the PR head are the verification for this change.
 - December 9 review follow-up for PR #98. The native User Secrets instructions remove the persisted file setting after saving the inline secret. The documented commands passed migration, rerun, and empty-source checks using an isolated store with synthetic inputs. The project status records the December 8 Windows 11 IIS and live Okta acceptance at develop `35f8252`, with the earlier accepted idle-expiry run and the open Server 2022 deployment checks recorded separately.
+
+### Reference data administration (WBS 2.1) — December 7, 2026
+
+- Adds API endpoints to list, create, update, deactivate and reactivate locations, departments, job titles and specialties under `/api/admin/{locations|departments|job-titles|specialties}`. All of them require `templates.manage`, and changes also need antiforgery proof. GET returns active entries by default; `?includeInactive=true` lists everything for administration. Catalog keys match the seed importer and are unique, ignoring case, across active and inactive rows. Duplicate keys return 409, invalid text returns 400 and unknown IDs return 404. Writes run in a serializable transaction and add an audit entry that records the actor, catalog and row ID, but no values such as OU paths. No schema change or migration.
+- Adds the Administration > Reference data page with catalog tabs, search, add and edit forms, an EHR access default checkbox for job titles, and activate and deactivate buttons.
+- Local verification in a Linux cloud container, not on Windows: .NET 10.0.115 SDK and Node 24.22.3 with npm 11.19.1. The PowerShell scripts could not run there, so their steps were run one by one. Release build passed with no analyzer warnings, `dotnet ef migrations has-pending-model-changes` found no changes, and `dotnet format --verify-no-changes` passed. Tests: 28 unit and 218 integration passed, with 2 SQL-only tests skipped; 19 of the integration tests are new lookup tests. Backend line coverage was API 89.37%, Infrastructure 85.1% and Core 100%. Frontend lint, production build and Prettier passed. All 46 frontend tests passed, with coverage of 96.17% statements, 98.06% branches, 87.12% functions and 98.73% lines. Playwright ran the 14 browser tests in Chromium only (the preinstalled Chromium 1243), including a new reference data test, and all passed. Firefox and WebKit could not be downloaded in this environment, so CI must cover them.
+- Security: Gitleaks 8.30.1 found no leaks in the working tree or in 97 local commits. NuGet audit restore reported no advisories. `npm audit --audit-level=high` passed with 9 low-severity findings that were already present (minimatch through the ESLint toolchain); the lockfile did not change. The installed-copy npm toolchain check fails in this container because it needs the patched npm copy from `initialize-verification-npm.ps1`; it fails the same way on unchanged `develop`.
+- Still open: hosted CI on the PR head, disposable SQL Server validation of the endpoints, and reading active entries from the onboarding dropdowns, which comes with the onboarding workflow screens.
+- Windows review on December 7: at e65c6db the Release build with warnings as errors passed, 202 integration tests passed with 2 SQL-only tests skipped (Okta protocol tests were excluded because local .NET User Secrets break them on unchanged `develop` too), the 46 frontend tests, lint and Prettier passed, and all 42 Playwright tests passed in Chromium, Firefox and WebKit. Hosted **Build, test and format** and **Security checks** passed on e65c6db. `develop` (including the Microsoft.NET.Test.Sdk 18.11.0 bump) was then merged into the branch to resolve a conflict in this log only; hosted checks must pass again on the merged head.
 
 ### Microsoft.NET.Test.Sdk 18.11.0 on develop — December 7, 2026
 

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using DaHub.Infrastructure.Notifications;
 using DaHub.API.OrganizationSeeds;
+using DaHub.API.Lookups;
 
 if (args.Contains("--worker", StringComparer.Ordinal))
 {
@@ -75,6 +76,7 @@ app.Use(async (context, next) =>
 app.MapDaHubAuthentication();
 app.MapEnrollment();
 app.MapOrganizationSeeds();
+app.MapLookups();
 app.MapFallback("{**path}", () => Results.NotFound()).AllowAnonymous();
 
 app.MapGet("/api/health/live", (HttpContext context) =>

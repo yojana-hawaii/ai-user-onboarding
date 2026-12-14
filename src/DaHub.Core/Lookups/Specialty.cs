@@ -1,6 +1,6 @@
 namespace DaHub.Core.Lookups;
 
-public sealed class Specialty
+public sealed class Specialty : ILookupEntity
 {
     public int Id { get; set; }
     public required string Name { get; set; }

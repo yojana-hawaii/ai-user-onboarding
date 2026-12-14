@@ -172,13 +172,14 @@ public sealed class SqlServerMigrationTests
             }
 
             await SeedSqlAssertions.VerifyAsync(runtime.ConnectionString);
+            await LookupSqlAssertions.VerifyAsync(connection, runtime.ConnectionString);
             await EnrollmentSqlAssertions.VerifyAsync(runtime.ConnectionString);
 
             // Partial rollback must preserve operator data without installing any site seeds on upgrade.
             await context.GetService<IMigrator>().MigrateAsync(baseline);
             Assert.Equal("Synthetic clinic", (await context.Locations.AsNoTracking().SingleAsync(x => x.SiteCode == "TEST")).Name);
             await context.Database.MigrateAsync();
-            Assert.Equal(6, await context.Locations.CountAsync());
+            Assert.Equal(7, await context.Locations.CountAsync());
 
             // Exercise Down on this disposable database, never the developer's DaHub database.
             await context.GetService<IMigrator>().MigrateAsync("0");

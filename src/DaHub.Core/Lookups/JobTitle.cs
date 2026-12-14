@@ -1,6 +1,6 @@
 namespace DaHub.Core.Lookups;
 
-public sealed class JobTitle
+public sealed class JobTitle : ILookupEntity
 {
     public int Id { get; set; }
     public required string Title { get; set; }
