@@ -14,6 +14,10 @@ Unhandled exceptions, malformed minimal-API parameters, FluentValidation `Valida
 
 Every response returns `X-Correlation-ID`. A single supplied value of 1–64 ASCII letters, digits, hyphens or underscores is accepted; other values are replaced. This identifier supports diagnostics only and never grants trust or access.
 
+## Onboarding lookup choices
+
+`GET /api/onboarding/lookups` requires a current session with `requests.submit`. It returns `locations`, `departments`, `jobTitles` and `specialties` as arrays of active `{ id, label }` options, ordered by label. The response uses `Cache-Control: no-store`, and each read reflects committed catalog changes. The role and access profile form can use these catalogs as its option source and apply its job-title-specific specialty filtering there. Catalog maintenance remains under `/api/admin` with `templates.manage`.
+
 ## Operational logging
 
 Serilog writes JSON to console and daily/size-rolled `api-*.jsonl` files. Each request completion records `CorrelationId`, stable local `ActorUserId`, local `ActorUPN` snapshot, HTTP method, route template (`RequestPath`) and status. Anonymous requests use `anonymous`. Unknown paths are `(unmatched)`; route templates avoid putting employee IDs or arbitrary URL text into logs.

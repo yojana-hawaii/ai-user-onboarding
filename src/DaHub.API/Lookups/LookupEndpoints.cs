@@ -17,11 +17,15 @@ public sealed record SpecialtyInput(string Name, string? Description = null);
 
 public static class LookupEndpoints
 {
+    private sealed record LookupOption(int Id, string Label);
     private sealed class LookupConflictException : Exception;
     private sealed class InvalidLookupInputException : Exception;
 
     public static void MapLookups(this WebApplication app)
     {
+        app.MapGet("/api/onboarding/lookups", GetOnboardingLookupsAsync)
+            .RequireAuthorization("Permission:requests.submit");
+
         var group = app.MapGroup("/api/admin").RequireAuthorization("Permission:templates.manage");
         // Catalog keys match the seed importer: SiteCode, department name, job title and specialty name.
         Map<Location, LocationInput>(group, "locations", database => database.Locations,
@@ -44,6 +48,31 @@ public static class LookupEndpoints
             row => row.Name, x => x.Name, row => row.Name,
             x => new Specialty { Name = x.Name, Description = x.Description },
             (row, x) => { row.Name = x.Name; row.Description = x.Description; });
+    }
+
+    private static async Task<IResult> GetOnboardingLookupsAsync(HttpContext context, DaHubDbContext database)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var cancellationToken = context.RequestAborted;
+
+        // Keep the workflow response limited to option IDs and labels. The admin endpoints return catalog details.
+        return Results.Ok(new
+        {
+            Locations = await ReadOptionsAsync(database.Locations.Where(x => x.IsActive)
+                .Select(x => new LookupOption(x.Id, x.Name)), cancellationToken),
+            Departments = await ReadOptionsAsync(database.Departments.Where(x => x.IsActive)
+                .Select(x => new LookupOption(x.Id, x.Name)), cancellationToken),
+            JobTitles = await ReadOptionsAsync(database.JobTitles.Where(x => x.IsActive)
+                .Select(x => new LookupOption(x.Id, x.Title)), cancellationToken),
+            Specialties = await ReadOptionsAsync(database.Specialties.Where(x => x.IsActive)
+                .Select(x => new LookupOption(x.Id, x.Name)), cancellationToken)
+        });
+    }
+
+    private static async Task<LookupOption[]> ReadOptionsAsync(IQueryable<LookupOption> query, CancellationToken cancellationToken)
+    {
+        var options = await query.ToListAsync(cancellationToken);
+        return options.OrderBy(x => x.Label, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Id).ToArray();
     }
 
     private static void Map<TEntity, TInput>(RouteGroupBuilder group, string path,

@@ -92,6 +92,70 @@ public sealed class LookupTests
         { "specialties", """{"name":"Synthetic specialty","description":"Example"}""" }
     };
 
+    [Fact]
+    public async Task OnboardingLookupsRequireSubmissionPermission()
+    {
+        const string path = "/api/onboarding/lookups";
+        using var anonymous = new Fixture();
+        using var unauthenticated = await anonymous.Client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthenticated.StatusCode);
+
+        using var it = new Fixture(role: 2);
+        await it.SignIn();
+        using var forbidden = await it.Client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+
+        using var hr = new Fixture(role: 1);
+        await hr.SignIn();
+        using var adminCatalog = await hr.Send(HttpMethod.Get, "departments");
+        Assert.Equal(HttpStatusCode.Forbidden, adminCatalog.StatusCode);
+        using var adminWrite = await hr.Send(HttpMethod.Post, "departments",
+            new { name = "Synthetic department", ouPath = "OU=Synthetic,DC=example,DC=test" });
+        Assert.Equal(HttpStatusCode.Forbidden, adminWrite.StatusCode);
+    }
+
+    [Fact]
+    public async Task OnboardingLookupsReturnOnlyActiveIdsAndLabelsDespiteQueryParameters()
+    {
+        using var hr = new Fixture(role: 1);
+        await hr.SignIn();
+        hr.Change(database =>
+        {
+            database.Locations.AddRange(
+                new Location { Id = 1, SiteCode = "SYN-Z", Name = "Zeta site", Phone = "000" },
+                new Location { Id = 2, SiteCode = "SYN-A", Name = "alpha site" },
+                new Location { Id = 3, SiteCode = "SYN-OLD", Name = "Old site", IsActive = false });
+            database.Departments.AddRange(
+                new Department { Id = 1, Name = "Synthetic department", OUPath = "OU=Synthetic,DC=example,DC=test" },
+                new Department { Id = 2, Name = "Old department", OUPath = "OU=Old,DC=example,DC=test", IsActive = false });
+            database.JobTitles.AddRange(
+                new JobTitle { Id = 1, Title = "Synthetic title", EHRAccessDefault = true },
+                new JobTitle { Id = 2, Title = "Old title", IsActive = false });
+            database.Specialties.AddRange(
+                new Specialty { Id = 1, Name = "Synthetic specialty", Description = "Example" },
+                new Specialty { Id = 2, Name = "Old specialty", IsActive = false });
+        });
+
+        using var response = await hr.Client.GetAsync("/api/onboarding/lookups?includeInactive=true");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
+        var data = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(["departments", "jobTitles", "locations", "specialties"],
+            data.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal));
+        AssertOptions("locations", (2, "alpha site"), (1, "Zeta site"));
+        AssertOptions("departments", (1, "Synthetic department"));
+        AssertOptions("jobTitles", (1, "Synthetic title"));
+        AssertOptions("specialties", (1, "Synthetic specialty"));
+
+        void AssertOptions(string catalog, params (int Id, string? Label)[] expected)
+        {
+            var options = data.GetProperty(catalog).EnumerateArray().ToArray();
+            Assert.Equal(expected, options.Select(x => (x.GetProperty("id").GetInt32(), x.GetProperty("label").GetString())));
+            Assert.All(options, option => Assert.Equal(["id", "label"],
+                option.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal)));
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Catalogs))]
     public async Task RequiresSessionTemplatePermissionAndAntiforgery(string route, string body)
@@ -219,7 +283,10 @@ public sealed class LookupTests
         using var department = await fixture.Send(HttpMethod.Post, "departments", new { name = "Synthetic", ouPath });
         Assert.Equal(ouPath, (await department.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("ouPath").GetString());
         using var title = await fixture.Send(HttpMethod.Post, "job-titles", new { title = "Synthetic title", ehrAccessDefault = true });
-        var titleId = (await title.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        Assert.Equal(HttpStatusCode.Created, title.StatusCode);
+        var createdTitle = await title.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(createdTitle.GetProperty("ehrAccessDefault").GetBoolean());
+        var titleId = createdTitle.GetProperty("id").GetInt32();
         using var cleared = await fixture.Send(HttpMethod.Put, $"job-titles/{titleId}", new { title = "Synthetic title", ehrAccessDefault = false });
         Assert.False((await cleared.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("ehrAccessDefault").GetBoolean());
         fixture.Change(database =>
