@@ -4,6 +4,12 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### EF Core 10.0.16 — December 15, 2026
+
+- Local security and isolated verification passed. All restored EF Core dependencies resolved to 10.0.16. The offline model check found no changes, and idempotent script generation passed. Local results included 28 unit, 219 integration, 50 frontend and 48 Chromium, Firefox and WebKit tests. The isolated profile excluded the User Secrets test and skipped the two SQL-only tests pending hosted verification.
+- Consolidates #131, #132 and #133 on develop `f3ca660`. Updating Design alone caused CS1705 because infrastructure and its consumers referenced different EF Core assemblies. SQL Server, Design and InMemory move together to 10.0.16. The .NET 10 target and separately pinned dotnet-ef CLI remain unchanged. No migration was added.
+- The preceding Angular update in [#136](https://github.com/yojana-hawaii/ai-user-onboarding/pull/136) passed [both checks on develop](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49667756608) at `f3ca660`.
+
 ### Angular 22.3.3 — December 15, 2026
 
 - Consolidates Dependabot #128, #129 and #130 from develop `1acffea`. Each individual update failed npm peer resolution. Common, compiler, compiler-cli, core, platform-browser and router now move together from 22.3.2 to 22.3.3. The CLI and build packages remain at 22.3.1.
