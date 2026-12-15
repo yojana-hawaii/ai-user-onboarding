@@ -162,9 +162,19 @@ internal static class AccessTemplateSqlAssertions
             LegalLastName = "Revision",
             Username = "synthetic-template-revision",
             Email = "synthetic-template-revision@example.test",
-            EmploymentType = "Student"
+            EmploymentType = "Student",
+            StartDate = new(2026, 12, 1)
         };
         db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+        employee.VerificationStatus = "Verified";
+        employee.VerifiedByUPN = "synthetic.hr@example.test";
+        employee.VerifiedAt = DateTime.UtcNow;
+        var locationId = await db.Locations.OrderBy(x => x.Id).Select(x => x.Id).FirstAsync();
+        db.AddRange(
+            new EmployeeDepartment { EmployeeId = employee.Id, DepartmentId = departmentId, IsPrimary = true },
+            new EmployeeLocation { EmployeeId = employee.Id, LocationId = locationId, IsPrimary = true },
+            new EmployeeJobTitle { EmployeeId = employee.Id, JobTitleId = jobTitleId, IsPrimary = true, AssignedBy = employee.VerifiedByUPN });
         await db.SaveChangesAsync();
         var request = new WorkflowRequest { RequestType = "Onboarding", EmployeeId = employee.Id, SubmittedByUPN = "synthetic@example.test" };
         db.Requests.Add(request);
