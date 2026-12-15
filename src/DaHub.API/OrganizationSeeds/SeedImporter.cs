@@ -1,7 +1,9 @@
 using System.Data;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using DaHub.API.AccessTemplates;
 using DaHub.Core.Entities;
 using DaHub.Core.Lookups;
 using DaHub.Infrastructure.Persistence;
@@ -14,6 +16,13 @@ public sealed record SeedSummary(int Added, int Unchanged);
 public sealed record SeedPreview(SeedSummary Summary, string PreviewToken);
 
 public sealed class SeedConflictException : Exception;
+
+/// <summary>A package template would duplicate the criteria of an active template (TPL-07).</summary>
+public sealed class SeedTemplateConflictException(int index, string conflictingTemplate) : Exception
+{
+    public int Index { get; } = index;
+    public string ConflictingTemplate { get; } = conflictingTemplate;
+}
 
 public sealed class SeedImporter(DaHubDbContext database, IDataProtectionProvider protection, TimeProvider clock)
 {
@@ -44,6 +53,8 @@ public sealed class SeedImporter(DaHubDbContext database, IDataProtectionProvide
 
         // Hold catalog and authority reads through commit. A deadlock/SQL failure rolls back the whole import.
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        // Template admin and CSV import take the same lock before their duplicate-criteria check.
+        await TemplateRules.LockAsync(database, cancellationToken);
         var plan = await PlanAsync(package, cancellationToken);
         if (receipt.State != Hash(plan.State)) throw new SeedConflictException();
         if (!await authorized()) throw new UnauthorizedAccessException();
@@ -158,7 +169,30 @@ public sealed class SeedImporter(DaHubDbContext database, IDataProtectionProvide
             && Resolve(specialties, seed.Specialty) == row.SpecialtyId
             && Groups(seed.Groups ?? []) == Groups(state.Groups.Where(x => x.TemplateId == row.Id)
                 .Select(x => new SeedGroup(x.GroupType, x.GroupName, x.GroupIdentifier, x.IsRequired))));
+        CheckTemplateCriteria();
         return new Plan(state, new SeedSummary(added, unchanged));
+
+        // Added templates start active, so none may repeat the exact criteria of an active template,
+        // including another template added by this package. Nulls compare as equal values.
+        void CheckTemplateCriteria()
+        {
+            static string? Existing(int? id) => id?.ToString(CultureInfo.InvariantCulture);
+            static string? Seed(Dictionary<string, int> references, string? key) => key is null ? null
+                : references[key] is var id and not 0 ? Existing(id) : "new:" + key.ToUpperInvariant();
+            var names = state.Templates.Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var active = state.Templates.Where(x => x.IsActive).Select(x => (Criteria: (Existing(x.DepartmentId),
+                Existing(x.LocationId), Existing(x.JobTitleId), Existing(x.SpecialtyId)), x.Name)).ToList();
+            for (var index = 0; index < package.Templates.Length; index++)
+            {
+                var item = package.Templates[index];
+                if (names.Contains(item.Name)) continue;
+                var criteria = (Seed(departments, item.Department), Seed(locations, item.Location),
+                    Seed(titles, item.JobTitle), Seed(specialties, item.Specialty));
+                var conflict = active.FirstOrDefault(x => x.Criteria == criteria);
+                if (conflict.Name is not null) throw new SeedTemplateConflictException(index, conflict.Name);
+                active.Add((criteria, item.Name));
+            }
+        }
 
         void Compare<TSeed, TEntity>(string section, TSeed[] seeds, TEntity[] rows, Func<TSeed, string> seedKey,
             Func<TEntity, string> rowKey, Func<TSeed, TEntity, bool> equal)

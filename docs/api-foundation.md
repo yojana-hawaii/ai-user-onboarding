@@ -18,6 +18,30 @@ Every response returns `X-Correlation-ID`. A single supplied value of 1–64 ASC
 
 `GET /api/onboarding/lookups` requires a current session with `requests.submit`. It returns `locations`, `departments`, `jobTitles` and `specialties` as arrays of active `{ id, label }` options, ordered by label. The response uses `Cache-Control: no-store`, and each read reflects committed catalog changes. The role and access profile form can use these catalogs as its option source and apply its job-title-specific specialty filtering there. Catalog maintenance remains under `/api/admin` with `templates.manage`.
 
+## Access template administration
+
+`/api/admin/access-templates` requires a current session with `templates.manage`. State-changing requests also require the `X-XSRF-TOKEN` antiforgery proof. Every response uses `Cache-Control: no-store`.
+
+| Request | Behavior |
+| --- | --- |
+| `GET ?includeInactive=true` and `GET /{id}` | Return templates with their groups. Without `includeInactive`, the list contains active templates only. |
+| `POST` | Creates an active template at version 1. |
+| `PUT /{id}` | Replaces fields and, when `groups` is supplied, the group set. `version` must equal the stored version. |
+| `POST /{id}/groups?version=`, `PUT /{id}/groups/{groupId}?version=`, `DELETE /{id}/groups/{groupId}?version=` | Add, edit and remove one group assignment. |
+| `POST /{id}/clone` | Creates an inactive version 1 copy with a new ID, a generated `(copy)` name and copied groups. |
+| `PATCH /{id}/activate` and `PATCH /{id}/deactivate` | Change the active state without deleting the template or changing its version. |
+| `GET /export?includeInactive=true` and `POST /import` | Export and import CSV. |
+
+Templates have a name (150 characters, unique ignoring case across active and inactive templates), an optional description (500), four nullable criteria (department, location, job title and specialty IDs), a Microsoft 365 license SKU (100), the EHR-access flag, the active state and the version. A null criterion matches any value. New references must identify existing active lookup rows. An edit can keep a reference whose lookup has since been deactivated. A committed field or group change increments the version once. A save without changes leaves the version and the audit trail unchanged. A stale version returns HTTP 409 with type `urn:dahub:template:stale-version`.
+
+Each template allows up to 100 groups, unique by type and identifier ignoring case. Group types are `AD_Security`, `AD_Distribution` and `Entra_Group`. A full-template save matches groups by `id`, or by type and identifier when `id` is omitted. A saved required group cannot be removed, retyped, repointed or made optional, through either the group endpoints or a template save. Those attempts return HTTP 400 with type `urn:dahub:template:required-group`. Its display name can change.
+
+An active template cannot repeat the exact criteria of another active template, with nulls compared as equal values. The template's own row and inactive templates are excluded from the comparison. Create, edit, activation, CSV import and ORG-01 seed apply all return HTTP 409 with type `urn:dahub:template:duplicate-criteria` and a `conflictingTemplate` value that names the existing template. No override is available. Partial overlaps are informational: successful writes return `{ template, overlaps }`, where `overlaps` lists the other active templates that could match the same employee. All template writers run in a serializable transaction under the transaction-owned `sp_getapplock` resource `DaHub.AccessTemplates`, so concurrent writes cannot commit a duplicate. A lock timeout or deadlock returns HTTP 409 with type `urn:dahub:template:concurrent-change`.
+
+The CSV header is `Name,Description,Department,Location,JobTitle,Specialty,M365LicenseSku,EHRAccessRequired,IsActive,Groups`. Criteria use the ORG-01 catalog keys: department name, location site code, job title and specialty name. Booleans are `true` or `false`, and empty flags default to `false` and `true` respectively. `Groups` is the JSON array of `{ groupType, groupName, groupIdentifier, isRequired }`. Export prefixes values that begin with `=`, `+`, `-`, `@` or an apostrophe with an apostrophe. Import removes one leading apostrophe, so exported values round-trip exactly. Import accepts UTF-8 `text/csv` up to 512 KiB and 1000 rows. Each valid row becomes a version 1 template in the same transaction. The response is `{ imported: [{ line, id, name, overlaps }], rejected: [{ line, message, conflictingTemplate }] }`. A malformed file or header returns HTTP 400 and imports nothing.
+
+Each committed create, edit, clone, import row, activation and deactivation writes an `AccessTemplate*` audit event with the stable actor ID, template ID, version and active state, in the same transaction as the change. Audit events omit group identifiers. Template maintenance never changes stored request revisions or `RequestAccessTemplates` rows. WBS 3.6.1 owns capturing template contents and versions into request snapshots.
+
 ## Operational logging
 
 Serilog writes JSON to console and daily/size-rolled `api-*.jsonl` files. Each request completion records `CorrelationId`, stable local `ActorUserId`, local `ActorUPN` snapshot, HTTP method, route template (`RequestPath`) and status. Anonymous requests use `anonymous`. Unknown paths are `(unmatched)`; route templates avoid putting employee IDs or arbitrary URL text into logs.
