@@ -4,6 +4,12 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Angular 22.3.3 — December 15, 2026
+
+- Consolidates Dependabot #128, #129 and #130 from develop `1acffea`. Each individual update failed npm peer resolution. Common, compiler, compiler-cli, core, platform-browser and router now move together from 22.3.2 to 22.3.3. The CLI and build packages remain at 22.3.1.
+- The local security gate and isolated verification passed with 28 unit, 219 integration, 50 frontend and 48 Chromium, Firefox and WebKit tests using Playwright 1.66.0. The isolated profile excluded the User Secrets test. Both SQL-only tests require hosted verification.
+- Strict npm peer resolution passed after regenerating the six affected lock entries. The update retains the jsdom, Playwright and test SDK versions merged in #126 (`96c2faa`), #127 (`d2ba419`) and #134 (`1acffea`). [Develop CI](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49659791451) passed both required checks on that baseline.
+
 ### Active onboarding lookup API — December 14, 2026
 
 - WBS 2.1 adds a read-only onboarding lookup endpoint protected by `requests.submit`. It provides active IDs and labels for all four catalogs and reads committed changes on the next request. Admin catalog maintenance retains `templates.manage`.
