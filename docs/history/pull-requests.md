@@ -4,6 +4,13 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Additive template matching — December 15, 2026
+
+- WBS 2.3 adds `TemplateMatcher` and `AccessResolution` for TPL-05 and TPL-06, branched from develop `f3ca660` independently of the open WBS 2.2 PR #125. The matcher is a read-only service with no endpoint, schema change, migration or write. Active templates match when every non-null criterion is among the employee's assignments, and null criteria are wildcards. Each match returns a 300-character-safe `MatchedOn` reason.
+- Groups are unioned by type and identifier ignoring case, and a group is required if any matching template requires it. The license follows the Data Model §7.3 tier order (Business Basic, Business Standard, E3). A single shared SKU applies as-is. Mixing F1 or an unranked SKU with a different SKU returns no license and sets `LicenseRequiresReview` for ONB-03. The EHR flag is a boolean OR. WBS 3.4.5 owns the EHR ticket.
+- Tests cover no match, one match, three matches, an all-null template, null-department wildcard across Medical and Dental, specific-department matching, every-criterion matching, inactive exclusion, group deduplication, tier resolution and the EHR OR. A disposable SQL Server assertion runs the matching query under the restricted runtime login inside a rolled-back transaction.
+- The local security gate and isolated `verify.ps1` passed: 41 unit and 225 integration tests, merged line coverage of 100% for Core, 85.7% for Infrastructure and 89.6% for the API, 50 frontend tests and 48 Chromium, Firefox and WebKit tests. The isolated run excluded the profile-dependent User Secrets test. The two SQL-only tests were skipped locally because the workstation lacks the protected test administrator connection, so hosted CI provides that evidence.
+
 ### Angular 22.3.3 — December 15, 2026
 
 - Consolidates Dependabot #128, #129 and #130 from develop `1acffea`. Each individual update failed npm peer resolution. Common, compiler, compiler-cli, core, platform-browser and router now move together from 22.3.2 to 22.3.3. The CLI and build packages remain at 22.3.1.

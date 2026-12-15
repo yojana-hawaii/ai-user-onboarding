@@ -15,6 +15,18 @@ The model contains 321 columns across 33 tables after `MockProvisioningActions`,
 - Seeds define seven roles, 19 permissions and the 39 documented role-permission grants. An earlier plan listed 16 permissions; the current permission list and matrix govern. UrgentOperator grants only provisioning.urgent; no base role receives it, and approvals.bypass is absent.
 - Organization locations are no longer inserted by public migrations. Existing installed lookup IDs and edits remain untouched. Load approved locations, departments/OU paths, job titles, specialties and access templates through the explicit [organization seed upload](open-source.md); operational confirmation remains required. SQL tests create synthetic catalogs explicitly.
 
+## Additive template matching
+
+`TemplateMatcher` implements TPL-05 and TPL-06 as a read-only service for WBS 2.4 preview and Sprint 3 request creation. It does not add an HTTP endpoint, a schema change, a migration or a write.
+
+- **Matching:** `MatchEmployeeAsync` reads the employee's department, location, job title and specialty assignments. `MatchAsync` accepts the same four ID sets for a hypothetical profile. An active template matches when each non-null criterion is among the profile's IDs for that dimension. A null criterion matches any value, including a profile with no assignment in that dimension. Inactive templates never match. A single SQL query selects the matching templates. An unknown employee ID throws `KeyNotFoundException`.
+- **Match reasons:** each matched template returns its ID, name, version and a `MatchedOn` reason such as `Department: Medical, JobTitle: Physician`. A template with no criteria reports `All employees (no criteria)`. Reasons are truncated to the 300-character `RequestAccessTemplates.MatchedOn` column.
+- **Groups:** groups from all matched templates are unioned and never suppressed. Duplicates are merged by group type and identifier, ignoring case. A merged group is required if any matching template requires it, and it lists every template that grants it. Merging by type as well as identifier keeps a same-named AD and Entra group distinct.
+- **License:** the highest tier wins, using the Data Model §7.3 order: `O365_BUSINESS_ESSENTIALS` (Business Basic), then `O365_BUSINESS_PREMIUM` (Business Standard), then `ENTERPRISEPACK` (E3). When every matched template has the same SKU, that SKU applies. F1 (`DESKLESSPACK`) and any other SKU outside the tier list cannot be ranked. If such a SKU is mixed with a different one, the result has no license, lists the candidate SKUs and sets `LicenseRequiresReview`. IT then chooses during the ONB-03 customization step.
+- **EHR flag:** `EHRAccessRequired` is true when any matched template sets it. Creating the EHR helpdesk ticket remains with Sprint 3 WBS 3.4.5, and the ticketing provider is still undecided.
+
+Request snapshot capture (WBS 3.6.1), IT deselection (ONB-03) and the preview API and page (WBS 2.4) consume this result.
+
 ## Verified-worker profile guard
 
 `EmployeeProfile.ValidateVerified` requires nonblank legal names, username and email; FT/PT/Contractor/Volunteer/Student/Temporary; a start date; an optional end date no earlier than the start; and HR verification evidence. A null manager with the HR attestation represents the explicitly confirmed no-manager case. A selected manager must exist (SQL FK) and cannot be the worker. Exactly one primary department, location and job title is required. Specialties are optional, with exactly one primary when selected. No end date is mandatory for a particular worker type.
