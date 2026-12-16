@@ -165,7 +165,7 @@ public sealed class AccessTemplateTests
                 (HttpMethod.Post, "", Template("Forbidden")), (HttpMethod.Put, "/1", Template("Forbidden", version: 1)),
                 (HttpMethod.Post, "/1/clone", null), (HttpMethod.Patch, "/1/activate", null),
                 (HttpMethod.Patch, "/1/deactivate", null), (HttpMethod.Post, "/1/groups?version=1", Group("forbidden")),
-                (HttpMethod.Delete, "/1/groups/1?version=1", null)
+                (HttpMethod.Delete, "/1/groups/1?version=1", null), (HttpMethod.Post, "/preview", new { departmentId = 1 })
             })
             {
                 using var response = await fixture.Send(method, route, body);

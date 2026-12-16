@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DaHub.Core.Entities;
 using DaHub.Core.Lookups;
+using DaHub.Infrastructure.AccessTemplates;
 using DaHub.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,9 @@ public sealed record TemplateResult(TemplateView Template, TemplateReference[] O
 public sealed record ImportedRow(int Line, int Id, string Name, TemplateReference[] Overlaps);
 public sealed record RejectedRow(int Line, string Message, TemplateReference? ConflictingTemplate = null);
 public sealed record ImportResult(ImportedRow[] Imported, RejectedRow[] Rejected);
+/// <summary>A hypothetical profile. An unset field is a profile with no value there, as for a real employee.</summary>
+public sealed record TemplatePreviewInput(int? DepartmentId = null, int? LocationId = null, int? JobTitleId = null,
+    int? SpecialtyId = null);
 
 public static class AccessTemplateEndpoints
 {
@@ -190,6 +194,22 @@ public static class AccessTemplateEndpoints
 
         group.MapPost("/import", (HttpContext context, DaHubDbContext database, TimeProvider clock) =>
             ImportAsync(context, database, clock));
+
+        // TPL-08: read-only preview of the TPL-05/06 result for a hypothetical profile; nothing is stored or audited.
+        group.MapPost("/preview", (TemplatePreviewInput? input, HttpContext context, DaHubDbContext database) =>
+            HandleAsync(context, async () =>
+            {
+                if (input is null) throw new TemplateInputException("A profile is required.");
+                var cancellationToken = context.RequestAborted;
+                await ReferenceAsync(database.Departments, input.DepartmentId, null, cancellationToken);
+                await ReferenceAsync(database.Locations, input.LocationId, null, cancellationToken);
+                await ReferenceAsync(database.JobTitles, input.JobTitleId, null, cancellationToken);
+                await ReferenceAsync(database.Specialties, input.SpecialtyId, null, cancellationToken);
+                static int[] Ids(int? id) => id is { } value ? [value] : [];
+                var profile = new TemplateProfile(Ids(input.DepartmentId), Ids(input.LocationId), Ids(input.JobTitleId),
+                    Ids(input.SpecialtyId));
+                return Results.Ok(await TemplateMatcher.MatchAsync(database, profile, cancellationToken));
+            }));
     }
 
     private static async Task<IResult> EditGroupsAsync(HttpContext context, DaHubDbContext database, TimeProvider clock,

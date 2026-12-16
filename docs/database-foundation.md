@@ -17,7 +17,7 @@ The model contains 321 columns across 33 tables after `MockProvisioningActions`,
 
 ## Additive template matching
 
-`TemplateMatcher` implements TPL-05 and TPL-06 as a read-only service for WBS 2.4 preview and Sprint 3 request creation. It does not add an HTTP endpoint, a schema change, a migration or a write.
+`TemplateMatcher` implements TPL-05 and TPL-06 as a read-only service for template preview and Sprint 3 request creation. It adds no schema change, migration or write.
 
 - **Matching:** `MatchEmployeeAsync` reads the employee's department, location, job title and specialty assignments. `MatchAsync` accepts the same four ID sets for a hypothetical profile. An active template matches when each non-null criterion is among the profile's IDs for that dimension. A null criterion matches any value, including a profile with no assignment in that dimension. Inactive templates never match. A single SQL query selects the matching templates. An unknown employee ID throws `KeyNotFoundException`.
 - **Match reasons:** each matched template returns its ID, name, version and a `MatchedOn` reason such as `Department: Medical, JobTitle: Physician`. A template with no criteria reports `All employees (no criteria)`. Reasons are truncated to the 300-character `RequestAccessTemplates.MatchedOn` column.
@@ -25,7 +25,7 @@ The model contains 321 columns across 33 tables after `MockProvisioningActions`,
 - **License:** the highest tier wins, using the Data Model §7.3 order: `O365_BUSINESS_ESSENTIALS` (Business Basic), then `O365_BUSINESS_PREMIUM` (Business Standard), then `ENTERPRISEPACK` (E3). When every matched template has the same SKU, that SKU applies. F1 (`DESKLESSPACK`) and any other SKU outside the tier list cannot be ranked. If such a SKU is mixed with a different one, the result has no license, lists the candidate SKUs and sets `LicenseRequiresReview`. IT then chooses during the ONB-03 customization step.
 - **EHR flag:** `EHRAccessRequired` is true when any matched template sets it. Creating the EHR helpdesk ticket remains with Sprint 3 WBS 3.4.5, and the ticketing provider is still undecided.
 
-Request snapshot capture (WBS 3.6.1), IT deselection (ONB-03) and the preview API and page (WBS 2.4) consume this result.
+Request snapshot capture (WBS 3.6.1), IT deselection (ONB-03) and [template preview](api-foundation.md#access-template-administration) (WBS 2.4) consume this result.
 
 ## Verified-worker profile guard
 
