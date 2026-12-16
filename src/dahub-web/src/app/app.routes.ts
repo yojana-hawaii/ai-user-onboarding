@@ -72,6 +72,14 @@ export const routes: Routes = [
         loadComponent: () => import('./reference-data').then((module) => module.ReferenceData),
       },
       {
+        path: 'admin/access-templates',
+        title: 'Access templates | DaHub',
+        canActivate: [permissionGuard],
+        runGuardsAndResolvers: 'always',
+        data: workflows['admin/access-templates'],
+        loadComponent: () => import('./access-templates').then((module) => module.AccessTemplates),
+      },
+      {
         path: 'admin',
         pathMatch: 'full',
         canMatch: [featurePermissionGuard],
