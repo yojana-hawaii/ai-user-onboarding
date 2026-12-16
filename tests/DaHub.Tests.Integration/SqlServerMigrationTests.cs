@@ -173,6 +173,7 @@ public sealed class SqlServerMigrationTests
 
             await SeedSqlAssertions.VerifyAsync(runtime.ConnectionString);
             await LookupSqlAssertions.VerifyAsync(connection, runtime.ConnectionString);
+            await TemplateMatcherSqlAssertions.VerifyAsync(runtime.ConnectionString);
             await AccessTemplateSqlAssertions.VerifyAsync(connection, runtime.ConnectionString);
             await EnrollmentSqlAssertions.VerifyAsync(runtime.ConnectionString);
 
