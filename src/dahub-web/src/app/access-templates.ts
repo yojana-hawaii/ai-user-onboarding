@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { forkJoin } from 'rxjs';
+import { Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
 export const groupTypes = ['AD_Security', 'AD_Distribution', 'Entra_Group'] as const;
 type GroupType = (typeof groupTypes)[number];
@@ -38,6 +39,27 @@ interface TemplateResult {
 interface ImportResult {
   imported: { line: number; id: number; name: string; overlaps: Reference[] }[];
   rejected: { line: number; message: string }[];
+}
+/** TPL-08 preview: the TPL-05/06 result for a hypothetical profile. */
+export interface PreviewResult {
+  templates: {
+    id: number;
+    name: string;
+    m365LicenseSku: string;
+    ehrAccessRequired: boolean;
+    matchedOn: string;
+  }[];
+  groups: {
+    groupType: string;
+    groupName: string;
+    groupIdentifier: string;
+    isRequired: boolean;
+    templateIds: number[];
+  }[];
+  m365LicenseSku: string | null;
+  candidateLicenseSkus: string[];
+  licenseRequiresReview: boolean;
+  ehrAccessRequired: boolean;
 }
 interface Option {
   id: number;
@@ -252,6 +274,66 @@ const emptyForm = (): Form => ({
         }
       </form>
 
+      <h2>Preview matching</h2>
+      <p>
+        Choose a hypothetical employee profile to see which active templates apply and the combined
+        access. A field left empty matches only templates without that criterion.
+      </p>
+      @for (criterion of criteria; track criterion.key) {
+        <label [for]="'preview-' + criterion.key"
+          >Preview {{ criterion.label.toLowerCase() }}</label
+        >
+        <select
+          [id]="'preview-' + criterion.key"
+          (change)="setPreview(criterion.key, $any($event.target).value)"
+        >
+          <option value="" [selected]="previewProfile()[criterion.key] === ''">
+            No {{ criterion.label.toLowerCase() }}
+          </option>
+          @for (option of activeOptions(criterion.key); track option.id) {
+            <option
+              [value]="'' + option.id"
+              [selected]="previewProfile()[criterion.key] === '' + option.id"
+            >
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      }
+      <p aria-live="polite">{{ previewMessage() }}</p>
+      @if (preview(); as result) {
+        @if (result.templates.length) {
+          <ul aria-label="Matched templates">
+            @for (match of result.templates; track match.id) {
+              <li>
+                <strong>{{ match.name }}</strong> — {{ match.matchedOn }} · {{ match.m365LicenseSku
+                }}{{ match.ehrAccessRequired ? ' · EHR access' : '' }}
+              </li>
+            }
+          </ul>
+          <p>
+            Microsoft 365 license:
+            {{
+              result.m365LicenseSku ??
+                'IT review required (' + result.candidateLicenseSkus.join(', ') + ')'
+            }}
+          </p>
+          <p>EHR access: {{ result.ehrAccessRequired ? 'Required' : 'Not required' }}</p>
+          <ul aria-label="Combined groups">
+            @for (group of result.groups; track group.groupType + ':' + group.groupIdentifier) {
+              <li>
+                {{ group.groupType }}: {{ group.groupName }} ({{ group.groupIdentifier }})
+                {{ group.isRequired ? '· required' : '' }}
+              </li>
+            } @empty {
+              <li>No groups.</li>
+            }
+          </ul>
+        } @else {
+          <p>No active templates match this profile.</p>
+        }
+      }
+
       <h2>Import and export</h2>
       <p>CSV rows create new version 1 templates. Invalid rows are reported and skipped.</p>
       <button type="button" [disabled]="busy()" (click)="exportCsv()">Export CSV</button>
@@ -348,6 +430,15 @@ export class AccessTemplates {
   readonly message = signal('');
   readonly warning = signal('');
   readonly rejected = signal<ImportResult['rejected']>([]);
+  readonly previewProfile = signal<Record<Criterion, string>>({
+    departmentId: '',
+    locationId: '',
+    jobTitleId: '',
+    specialtyId: '',
+  });
+  readonly preview = signal<PreviewResult | null>(null);
+  readonly previewMessage = signal('');
+  private readonly previewRequests = new Subject<Record<Criterion, number | null>>();
   readonly visibleTemplates = computed(() => {
     const term = this.search().trim().toLowerCase();
     return this.templates().filter(
@@ -360,6 +451,28 @@ export class AccessTemplates {
   });
 
   constructor() {
+    // switchMap drops a slower earlier response so the result always reflects the latest profile.
+    this.previewRequests
+      .pipe(
+        switchMap((body) =>
+          this.http.post<PreviewResult>(`${api}/preview`, body).pipe(
+            map((result) => ({ result, error: null })),
+            catchError((error: HttpErrorResponse) => of({ result: null, error })),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ result, error }) => {
+        this.preview.set(result);
+        const detail = (error?.error as { detail?: string } | null)?.detail;
+        this.previewMessage.set(
+          error === null
+            ? ''
+            : error.status === 400 && detail
+              ? detail
+              : 'Preview unavailable. Check your permissions and connection.',
+        );
+      });
     this.busy.set(true);
     forkJoin(
       criteria.map((criterion) =>
@@ -413,6 +526,23 @@ export class AccessTemplates {
       'groups',
       this.form().groups.filter((_, i) => i !== index),
     );
+  }
+
+  activeOptions(key: Criterion) {
+    return this.options()[key].filter((option) => option.isActive);
+  }
+
+  setPreview(key: Criterion, value: string) {
+    this.previewProfile.update((profile) => ({ ...profile, [key]: value }));
+    const profile = this.previewProfile();
+    const id = (text: string) => (text === '' ? null : Number(text));
+    this.previewMessage.set('Updating preview…');
+    this.previewRequests.next({
+      departmentId: id(profile.departmentId),
+      locationId: id(profile.locationId),
+      jobTitleId: id(profile.jobTitleId),
+      specialtyId: id(profile.specialtyId),
+    });
   }
 
   stored(key: Criterion) {

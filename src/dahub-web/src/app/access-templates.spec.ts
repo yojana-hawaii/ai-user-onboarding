@@ -423,4 +423,135 @@ describe('Access template administration', () => {
     expect(page.importCsv).toHaveBeenCalledOnce();
     http.verify();
   });
+
+  it('previews matched templates and combined access as the profile changes', () => {
+    const { fixture, page, element, http } = setup();
+    const choose = (key: string, value: string) => {
+      const select = element.querySelector<HTMLSelectElement>('#preview-' + key)!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    const previewUrl = '/api/admin/access-templates/preview';
+    // Inactive lookups are not offered for a hypothetical employee.
+    expect(
+      Array.from(element.querySelectorAll('#preview-departmentId option')).map((x) =>
+        x.textContent?.trim(),
+      ),
+    ).toEqual(['No department', 'Synthetic medical']);
+
+    choose('departmentId', '1');
+    expect(page.previewMessage()).toBe('Updating preview…');
+    const first = http.expectOne(previewUrl);
+    expect(first.request.method).toBe('POST');
+    expect(first.request.body).toEqual({
+      departmentId: 1,
+      locationId: null,
+      jobTitleId: null,
+      specialtyId: null,
+    });
+    first.flush({
+      templates: [
+        {
+          id: 1,
+          name: 'Synthetic medical',
+          m365LicenseSku: 'ENTERPRISEPACK',
+          ehrAccessRequired: true,
+          matchedOn: 'Department: Synthetic medical',
+        },
+      ],
+      groups: [
+        {
+          groupType: 'AD_Security',
+          groupName: 'Required group',
+          groupIdentifier: 'required',
+          isRequired: true,
+          templateIds: [1],
+        },
+      ],
+      m365LicenseSku: 'ENTERPRISEPACK',
+      candidateLicenseSkus: ['ENTERPRISEPACK'],
+      licenseRequiresReview: false,
+      ehrAccessRequired: true,
+    });
+    fixture.detectChanges();
+    const matched = element.querySelector('[aria-label="Matched templates"]')!.textContent!;
+    expect(matched).toContain('Synthetic medical');
+    expect(matched).toContain('Department: Synthetic medical');
+    expect(matched).toContain('EHR access');
+    expect(element.textContent).toContain('Microsoft 365 license: ENTERPRISEPACK');
+    expect(element.textContent).toContain('EHR access: Required');
+    expect(element.querySelector('[aria-label="Combined groups"]')!.textContent).toContain(
+      'AD_Security: Required group (required) · required',
+    );
+    expect(page.previewMessage()).toBe('');
+
+    // A newer profile cancels the pending preview so a slow response cannot overwrite it.
+    choose('locationId', '1');
+    const stale = http.expectOne(previewUrl);
+    choose('jobTitleId', '1');
+    expect(stale.cancelled).toBe(true);
+    const latest = http.expectOne(previewUrl);
+    expect(latest.request.body).toMatchObject({ departmentId: 1, locationId: 1, jobTitleId: 1 });
+    latest.flush({
+      templates: [
+        {
+          id: 1,
+          name: 'Synthetic medical',
+          m365LicenseSku: 'ENTERPRISEPACK',
+          ehrAccessRequired: false,
+          matchedOn: 'Department: Synthetic medical',
+        },
+        {
+          id: 2,
+          name: 'Frontline',
+          m365LicenseSku: 'DESKLESSPACK',
+          ehrAccessRequired: false,
+          matchedOn: 'JobTitle: Synthetic nurse',
+        },
+      ],
+      groups: [],
+      m365LicenseSku: null,
+      candidateLicenseSkus: ['DESKLESSPACK', 'ENTERPRISEPACK'],
+      licenseRequiresReview: true,
+      ehrAccessRequired: false,
+    });
+    fixture.detectChanges();
+    expect(element.textContent).toContain(
+      'Microsoft 365 license: IT review required (DESKLESSPACK, ENTERPRISEPACK)',
+    );
+    expect(element.textContent).toContain('EHR access: Not required');
+    expect(element.textContent).toContain('No groups.');
+
+    choose('specialtyId', '1');
+    http.expectOne(previewUrl).flush({
+      templates: [],
+      groups: [],
+      m365LicenseSku: null,
+      candidateLicenseSkus: [],
+      licenseRequiresReview: false,
+      ehrAccessRequired: false,
+    });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('No active templates match this profile.');
+
+    choose('departmentId', '');
+    http
+      .expectOne(previewUrl)
+      .flush(
+        { detail: 'Choose an active location, department, job title and specialty.' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    fixture.detectChanges();
+    expect(page.preview()).toBe(null);
+    expect(page.previewMessage()).toBe(
+      'Choose an active location, department, job title and specialty.',
+    );
+    choose('departmentId', '1');
+    http.expectOne(previewUrl).flush(null, { status: 403, statusText: 'Forbidden' });
+    expect(page.previewMessage()).toBe(
+      'Preview unavailable. Check your permissions and connection.',
+    );
+    http.verify();
+  });
 });

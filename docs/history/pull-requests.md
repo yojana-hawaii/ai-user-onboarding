@@ -4,6 +4,14 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Template preview — December 16, 2026
+
+- WBS 2.4 adds `POST /api/admin/access-templates/preview` and a preview panel on the access template page for TPL-08, branched from develop `647340c` after #125 and #138 merged. The endpoint requires `templates.manage` and antiforgery proof, validates that supplied lookup IDs are active and returns the WBS 2.3 matching result. It stores and audits nothing and adds no schema change or migration.
+- An omitted profile field is treated as a profile with no value in that dimension, so only templates without that criterion match. This follows the TPL-08 requirement to show exactly what a real employee would receive. Templates whose criteria are empty still match every profile. Preview reads active templates only.
+- The panel offers active lookups only and refreshes on each dropdown change. A newer selection cancels the pending request so a slow response cannot overwrite it. It lists each matched template with its `MatchedOn` reason, the combined groups, the resolved license or the IT-review candidates, and the EHR flag. Two existing browser selectors now use exact labels because the preview labels also contain "Department" and "Location".
+- Tests cover denial for six non-admin roles, missing antiforgery proof, a null profile, unknown and inactive lookups, no match, cumulative groups across templates, highest-tier license, every-criterion matching, inactive exclusion and the absence of writes and audit events. Frontend tests cover rendering, stale-request cancellation, IT-review and no-match states, and errors. A browser test covers the panel in Chromium, Firefox and WebKit at desktop and mobile widths.
+- The local security gate and isolated `verify.ps1` passed: 41 unit and 261 integration tests, 68 frontend tests (97.8% statements, 97.1% branches, 91.7% functions, 99.0% lines) and 60 Chromium, Firefox and WebKit tests. The isolated run excluded the profile-dependent User Secrets test. The two SQL-only tests were skipped locally because the workstation lacks the protected test administrator connection, so hosted CI provides that evidence.
+
 ### Additive template matching — December 15, 2026
 
 - [PR #138](https://github.com/yojana-hawaii/ai-user-onboarding/pull/138) integrated develop `dda2c14` after [#125 passed on develop](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49700416690). The combined SQL suite runs the matching fixture in a rolled-back transaction before the template administration assertions. Local security and isolated verification passed with 41 unit, 255 integration, 67 frontend and 57 browser tests. The isolated run excluded the User Secrets test and skipped the two SQL-only tests pending hosted verification.

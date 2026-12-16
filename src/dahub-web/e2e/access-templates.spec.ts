@@ -77,14 +77,16 @@ test('admin creates a template with a group and sees overlap feedback at desktop
   await expect(page.getByRole('heading', { name: 'Access templates', level: 1 })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Department: Synthetic medical' })).toBeVisible();
   await page.getByLabel('Name', { exact: true }).fill('Synthetic clinic');
-  await page.getByLabel('Department').selectOption({ label: 'Synthetic medical' });
+  await page.getByLabel('Department', { exact: true }).selectOption({ label: 'Synthetic medical' });
   await page.getByLabel('Microsoft 365 license SKU').fill('synthetic-e3');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('status').last()).toContainText(
     'Active template "Synthetic medical" already uses these criteria.',
   );
 
-  await page.getByLabel('Location').selectOption({ label: 'SYN-1 · Synthetic clinic' });
+  await page
+    .getByLabel('Location', { exact: true })
+    .selectOption({ label: 'SYN-1 · Synthetic clinic' });
   await page.getByRole('button', { name: 'Add group' }).click();
   await page.getByLabel('Type').selectOption('Entra_Group');
   await page.getByLabel('Group name').fill('Synthetic clinic staff');
@@ -177,4 +179,81 @@ test('admin imports a CSV file and sees rejected rows', async ({ page }) => {
     "Line 3: Department 'Missing' does not exist.",
   );
   expect(body).toBe(csv);
+});
+
+test('admin previews matched templates and combined groups for a hypothetical profile', async ({
+  page,
+}) => {
+  await mockCatalogs(page);
+  await page.route('**/api/admin/access-templates?*', (route) =>
+    route.fulfill({ json: [medical] }),
+  );
+  const profiles: Record<string, unknown>[] = [];
+  await page.route('**/api/admin/access-templates/preview', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().headers()['x-xsrf-token']).toBe('synthetic-proof');
+    const profile = route.request().postDataJSON() as Record<string, unknown>;
+    profiles.push(profile);
+    const templates =
+      profile['departmentId'] === 1
+        ? [
+            {
+              id: 1,
+              name: 'Synthetic medical',
+              m365LicenseSku: 'synthetic-e3',
+              ehrAccessRequired: true,
+              matchedOn: 'Department: Synthetic medical',
+            },
+          ]
+        : [];
+    await route.fulfill({
+      json: {
+        templates,
+        groups: templates.length
+          ? [
+              {
+                groupType: 'AD_Security',
+                groupName: 'Required group',
+                groupIdentifier: 'required',
+                isRequired: true,
+                templateIds: [1],
+              },
+            ]
+          : [],
+        m365LicenseSku: templates.length ? 'synthetic-e3' : null,
+        candidateLicenseSkus: templates.map((x) => x.m365LicenseSku),
+        licenseRequiresReview: false,
+        ehrAccessRequired: templates.length > 0,
+      },
+    });
+  });
+
+  await page.goto('/admin/access-templates');
+  await page.getByLabel('Preview department').selectOption({ label: 'Synthetic medical' });
+  const matched = page.getByRole('list', { name: 'Matched templates' });
+  await expect(matched).toContainText('Synthetic medical');
+  await expect(matched).toContainText('Department: Synthetic medical');
+  await expect(page.getByRole('list', { name: 'Combined groups' })).toContainText(
+    'AD_Security: Required group (required)',
+  );
+  await expect(page.getByText('Microsoft 365 license: synthetic-e3')).toBeVisible();
+  await expect(page.getByText('EHR access: Required')).toBeVisible();
+
+  await page.getByLabel('Preview location').selectOption({ label: 'SYN-1 · Synthetic clinic' });
+  await expect.poll(() => profiles.length).toBe(2);
+  expect(profiles[1]).toEqual({
+    departmentId: 1,
+    locationId: 1,
+    jobTitleId: null,
+    specialtyId: null,
+  });
+  await page.getByLabel('Preview department').selectOption({ label: 'No department' });
+  await expect(page.getByText('No active templates match this profile.')).toBeVisible();
+
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  }
 });
