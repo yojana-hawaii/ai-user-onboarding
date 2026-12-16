@@ -4,6 +4,10 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Access template integration — December 15, 2026
+
+- [PR #125 checks](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49454630338) passed at `2e1aaba`, including both disposable SQL tests. Integration with develop `a301c29` retained both histories in this log, the only conflicting file. [Develop checks](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49676451301) passed after #137 merged EF Core 10.0.16.
+
 ### Access template management — December 14, 2026
 
 - Draft [PR #125](https://github.com/yojana-hawaii/ai-user-onboarding/pull/125) at `e44ea46` passed Build, test and format. [Security checks](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49432965821/job/152162515754) failed when the disposable SQL revision test submitted an unverified worker. The corrected fixture saves a start date, HR verification evidence and primary department, location and job title before onboarding. The production guard is unchanged.
@@ -12,6 +16,18 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - Tests cover authorization for six non-admin roles, CSRF, validation, versioning and no-op saves, clone, overlap rules (self-exclusion, inactive candidates, all-null criteria), required groups, CSV round-trip with formula escaping, per-row import errors and seed-package duplicates. The disposable SQL Server assertions add audit-failure rollback, concurrent create and activation races, a race between seed apply, admin create and CSV import, and preservation of a stored synthetic request revision and its `RequestAccessTemplates` link after template and group edits.
 - Local verification passed the security gate and an isolated `verify.ps1` run: 28 unit and 249 integration tests, DaHub.API line coverage 95.9%, 67 frontend tests (97.6% statements, 97.2% branches, 91.2% functions, 99.0% lines), formatting, lint, and all 57 Chromium, Firefox and WebKit tests. The isolated run excluded the profile-dependent User Secrets test because this workstation's User Secrets hold the real Okta secret. The two SQL-only tests were skipped locally because the workstation lacks the protected test administrator connection. Hosted CI runs them on a disposable SQL Server.
 - WBS 3.6.1 owns snapshot capture at submission and after material access changes. WBS 2.3 and 2.4 own matching and preview.
+
+### EF Core 10.0.16 — December 15, 2026
+
+- Local security and isolated verification passed. All restored EF Core dependencies resolved to 10.0.16. The offline model check found no changes, and idempotent script generation passed. Local results included 28 unit, 219 integration, 50 frontend and 48 Chromium, Firefox and WebKit tests. The isolated profile excluded the User Secrets test and skipped the two SQL-only tests pending hosted verification.
+- Consolidates #131, #132 and #133 on develop `f3ca660`. Updating Design alone caused CS1705 because infrastructure and its consumers referenced different EF Core assemblies. SQL Server, Design and InMemory move together to 10.0.16. The .NET 10 target and separately pinned dotnet-ef CLI remain unchanged. No migration was added.
+- The preceding Angular update in [#136](https://github.com/yojana-hawaii/ai-user-onboarding/pull/136) passed [both checks on develop](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49667756608) at `f3ca660`.
+
+### Angular 22.3.3 — December 15, 2026
+
+- Consolidates Dependabot #128, #129 and #130 from develop `1acffea`. Each individual update failed npm peer resolution. Common, compiler, compiler-cli, core, platform-browser and router now move together from 22.3.2 to 22.3.3. The CLI and build packages remain at 22.3.1.
+- The local security gate and isolated verification passed with 28 unit, 219 integration, 50 frontend and 48 Chromium, Firefox and WebKit tests using Playwright 1.66.0. The isolated profile excluded the User Secrets test. Both SQL-only tests require hosted verification.
+- Strict npm peer resolution passed after regenerating the six affected lock entries. The update retains the jsdom, Playwright and test SDK versions merged in #126 (`96c2faa`), #127 (`d2ba419`) and #134 (`1acffea`). [Develop CI](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49659791451) passed both required checks on that baseline.
 
 ### Active onboarding lookup API — December 14, 2026
 
