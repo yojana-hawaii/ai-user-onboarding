@@ -4,6 +4,19 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Access template integration — December 15, 2026
+
+- [PR #125 checks](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49454630338) passed at `2e1aaba`, including both disposable SQL tests. Integration with develop `a301c29` retained both histories in this log, the only conflicting file. [Develop checks](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49676451301) passed after #137 merged EF Core 10.0.16.
+
+### Access template management — December 14, 2026
+
+- Draft [PR #125](https://github.com/yojana-hawaii/ai-user-onboarding/pull/125) at `e44ea46` passed Build, test and format. [Security checks](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49432965821/job/152162515754) failed when the disposable SQL revision test submitted an unverified worker. The corrected fixture saves a start date, HR verification evidence and primary department, location and job title before onboarding. The production guard is unchanged.
+- WBS 2.2 adds the `templates.manage` template admin API and Angular page. It covers list, detail, create, edit, clone, activate and soft deactivation, group add, edit and remove, CSV import and export, and versioning with stale-version detection. New templates and clones start at version 1. Clones start inactive with copied groups. Saved required groups return HTTP 400 when removed, retyped, repointed or made optional, through either the group endpoints or a template save.
+- Exact active criteria duplicates, with nulls compared as equal values, return HTTP 409 with the conflicting template name and no override. This applies to create, edit, activation, CSV rows and ORG-01 seed preview and apply. Partial overlaps save with an informational list. All template writers take one transaction-owned SQL application lock inside a serializable transaction. No migration or schema change was made. Template names stay unique because ORG-01 uses them as keys.
+- Tests cover authorization for six non-admin roles, CSRF, validation, versioning and no-op saves, clone, overlap rules (self-exclusion, inactive candidates, all-null criteria), required groups, CSV round-trip with formula escaping, per-row import errors and seed-package duplicates. The disposable SQL Server assertions add audit-failure rollback, concurrent create and activation races, a race between seed apply, admin create and CSV import, and preservation of a stored synthetic request revision and its `RequestAccessTemplates` link after template and group edits.
+- Local verification passed the security gate and an isolated `verify.ps1` run: 28 unit and 249 integration tests, DaHub.API line coverage 95.9%, 67 frontend tests (97.6% statements, 97.2% branches, 91.2% functions, 99.0% lines), formatting, lint, and all 57 Chromium, Firefox and WebKit tests. The isolated run excluded the profile-dependent User Secrets test because this workstation's User Secrets hold the real Okta secret. The two SQL-only tests were skipped locally because the workstation lacks the protected test administrator connection. Hosted CI runs them on a disposable SQL Server.
+- WBS 3.6.1 owns snapshot capture at submission and after material access changes. WBS 2.3 and 2.4 own matching and preview.
+
 ### EF Core 10.0.16 — December 15, 2026
 
 - Local security and isolated verification passed. All restored EF Core dependencies resolved to 10.0.16. The offline model check found no changes, and idempotent script generation passed. Local results included 28 unit, 219 integration, 50 frontend and 48 Chromium, Firefox and WebKit tests. The isolated profile excluded the User Secrets test and skipped the two SQL-only tests pending hosted verification.

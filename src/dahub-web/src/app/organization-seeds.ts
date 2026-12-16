@@ -117,9 +117,11 @@ export class OrganizationSeeds {
     this.message.set(
       error.status === 400
         ? 'Package validation failed. Check the schema, catalog keys and references.'
-        : error.status === 409
-          ? 'The preview or catalog changed. Preview the package again.'
-          : 'Import unavailable. Check your permissions and connection, then preview again.',
+        : error.status === 409 && error.error?.type === 'urn:dahub:template:duplicate-criteria'
+          ? `${error.error.detail} Change the package criteria or deactivate the conflicting template.`
+          : error.status === 409
+            ? 'The preview or catalog changed. Preview the package again.'
+            : 'Import unavailable. Check your permissions and connection, then preview again.',
     );
   }
 }

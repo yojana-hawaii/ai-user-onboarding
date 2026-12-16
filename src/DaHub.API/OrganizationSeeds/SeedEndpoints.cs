@@ -56,6 +56,13 @@ public static class SeedEndpoints
         {
             return Results.Problem(statusCode: 400, title: "Invalid seed package", detail: "UTF-8 JSON is required.");
         }
+        catch (SeedTemplateConflictException exception)
+        {
+            return Results.Problem(statusCode: 409, type: "urn:dahub:template:duplicate-criteria",
+                title: "An active template already uses these criteria",
+                detail: $"templates[{exception.Index}]: active template '{exception.ConflictingTemplate}' already uses the same department, location, job title and specialty. No changes were committed.",
+                extensions: new Dictionary<string, object?> { ["conflictingTemplate"] = new { Name = exception.ConflictingTemplate } });
+        }
         catch (SeedConflictException)
         {
             return Results.Problem(statusCode: 409, title: "Preview expired or changed", detail: "Preview this package again before applying it.");

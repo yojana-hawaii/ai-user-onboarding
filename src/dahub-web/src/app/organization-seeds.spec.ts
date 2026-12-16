@@ -93,6 +93,23 @@ describe('Organization seed upload', () => {
     http.verify();
   });
 
+  it('names the active template that a package template would duplicate', () => {
+    const { page, http } = setup();
+    page.content.set('{}');
+    page.preview();
+    http.expectOne('/api/admin/organization-seeds/preview').flush(
+      {
+        type: 'urn:dahub:template:duplicate-criteria',
+        detail: "templates[0]: active template 'Everyone' already uses the same criteria.",
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    expect(page.token()).toBe('');
+    expect(page.message()).toContain("active template 'Everyone'");
+    expect(page.message()).toContain('deactivate the conflicting template');
+    http.verify();
+  });
+
   it('requires another preview after an apply error', () => {
     const { page, http } = setup();
     page.content.set('{}');
