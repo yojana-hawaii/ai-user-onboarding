@@ -8,6 +8,7 @@ using DaHub.Infrastructure.Notifications;
 using DaHub.API.OrganizationSeeds;
 using DaHub.API.Lookups;
 using DaHub.API.AccessTemplates;
+using DaHub.API.Employees;
 
 if (args.Contains("--worker", StringComparer.Ordinal))
 {
@@ -79,6 +80,7 @@ app.MapEnrollment();
 app.MapOrganizationSeeds();
 app.MapLookups();
 app.MapAccessTemplates();
+app.MapEmployees();
 app.MapFallback("{**path}", () => Results.NotFound()).AllowAnonymous();
 
 app.MapGet("/api/health/live", (HttpContext context) =>
