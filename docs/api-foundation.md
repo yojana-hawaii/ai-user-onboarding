@@ -45,6 +45,26 @@ Each committed create, edit, clone, import row, activation and deactivation writ
 
 Template preview (TPL-08) accepts `{ departmentId, locationId, jobTitleId, specialtyId }`, each optional. A supplied ID must identify an active lookup row, or the request returns HTTP 400. An omitted field is a profile with no value in that dimension, so only templates without that criterion match, as for a real employee. The response is the [additive matching](database-foundation.md#additive-template-matching) result: `templates` with `matchedOn`, the combined `groups` with `templateIds`, `m365LicenseSku`, `candidateLicenseSkus`, `licenseRequiresReview` and `ehrAccessRequired`. Preview reads active templates only. The template page shows a preview panel whose dropdowns offer active lookups and refresh the result on each change.
 
+## Employee records
+
+`/api/employees` serves the onboarding wizard (ONB-01, ONB-01b) and requires a current session with `requests.submit` granted by an active local HR or Admin role. The Manager grant covers other request operations and confers no employee-record access. State-changing requests also require the `X-XSRF-TOKEN` antiforgery proof. Every response uses `Cache-Control: no-store`.
+
+| Request | Behavior |
+| --- | --- |
+| `GET ?search=&status=&page=&pageSize=` | Returns `{ items, page, pageSize, total }`. `search` matches legal first, last or full name and preferred name. `status` must be `Active`, `PendingOnboard`, `Offboarded`, `Disabled` or `OnLeave`. Pages are 1-based; `pageSize` defaults to 25 and allows 1–100. Results sort by last name, first name and ID. |
+| `GET /{id}` | Returns the employee with its department, location, job title and specialty assignments as `{ id, isPrimary }`. |
+| `POST` | Creates an employee and returns HTTP 201 with the record. |
+| `PUT /{id}` | Replaces the employee's fields. |
+| `POST /{id}/{departments,locations,job-titles,specialties}` | Adds an assignment from `{ id, isPrimary }`. |
+| `DELETE /{id}/{kind}/{lookupId}` | Removes an assignment. |
+| `PATCH /{id}/{kind}/{lookupId}/primary` | Makes that assignment the only primary row in its table. |
+
+Input covers legal first and last names (100 characters), an optional preferred name (100), username (100), email (200, one address), employment type (`FT`, `PT`, `Contractor`, `Volunteer`, `Student` or `Temporary`), an optional manager and optional start and end dates, with the end no earlier than the start. A manager must be an existing employee other than the record itself. Usernames and emails are unique ignoring case and return HTTP 409 with type `urn:dahub:employee:duplicate-username` or `urn:dahub:employee:duplicate-email`. The unique indexes decide concurrent creates. New assignments must reference active lookup rows. A repeated assignment returns HTTP 409 with type `urn:dahub:employee:duplicate-assignment`.
+
+New records start as `PendingOnboard` and `PendingHR`. The API never sets status, HR verification or directory identifiers, and it does not return directory identifiers. Writes are allowed only while a record is pending HR verification. An HR-verified record returns HTTP 409 with type `urn:dahub:employee:verified` for every write, because its name, manager and assignments change through lifecycle requests. Primary reassignment clears the previous primary and saves before setting the new one, so the filtered one-primary indexes never see two primary rows. Each write runs in a serializable transaction with the [verified-worker profile guard](database-foundation.md#verified-worker-profile-guard). A deadlock or a concurrent primary change returns HTTP 409 with type `urn:dahub:employee:concurrent-change`.
+
+Each committed create, changed edit, assignment add or removal and primary change writes an `Employee*` audit event with the stable actor ID and the employee, assignment table and lookup IDs, in the same transaction. Audit events omit names, usernames and emails. Job title and specialty assignments record `AppUser:{id}` as `AssignedBy`. Specialty filtering by job title and the wizard itself belong to Sprint 3 WBS 3.1.
+
 ## Operational logging
 
 Serilog writes JSON to console and daily/size-rolled `api-*.jsonl` files. Each request completion records `CorrelationId`, stable local `ActorUserId`, local `ActorUPN` snapshot, HTTP method, route template (`RequestPath`) and status. Anonymous requests use `anonymous`. Unknown paths are `(unmatched)`; route templates avoid putting employee IDs or arbitrary URL text into logs.

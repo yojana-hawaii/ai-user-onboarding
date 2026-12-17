@@ -43,6 +43,17 @@ public sealed class AuthorityHandler(IServiceProvider services)
         }
         else if (requirement.Operation == "Retention")
             allowed = Has("retention.manage");
+        else if (requirement.Operation == "EmployeeRecords" && Has("requests.submit")
+            && int.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var employeeActorId))
+        {
+            allowed = await (from assignment in database.AppUserRoles.AsNoTracking()
+                             join role in database.AppRoles on assignment.RoleId equals role.Id
+                             join grant in database.AppRolePermissions on role.Id equals grant.RoleId
+                             join permission in database.AppPermissions on grant.PermissionId equals permission.Id
+                             where assignment.UserId == employeeActorId && role.IsActive && permission.IsActive
+                                 && (role.Name == "HR" || role.Name == "Admin") && permission.Name == "requests.submit"
+                             select assignment.UserId).AnyAsync();
+        }
         if (allowed)
             context.Succeed(requirement);
     }
