@@ -104,7 +104,9 @@ internal static class EmployeeApiSqlAssertions
         var view = await client.GetFromJsonAsync<JsonElement>($"{root}/{id}");
         Assert.Equal(2, view.GetProperty("departments").GetArrayLength());
         Assert.Equal(1, view.GetProperty("departments").EnumerateArray().Count(x => x.GetProperty("isPrimary").GetBoolean()));
-        Assert.True(await db.AuditLog.AnyAsync(x => x.ActionType == "EmployeePrimaryChanged"
-            && x.NewValueJson!.Contains($"\"EmployeeId\":{id},", StringComparison.Ordinal)));
+        var auditDetails = await db.AuditLog.Where(x => x.ActionType == "EmployeePrimaryChanged" && x.NewValueJson != null)
+            .Select(x => x.NewValueJson!).ToArrayAsync();
+        Assert.Contains(auditDetails, json => JsonSerializer.Deserialize<JsonElement>(json)
+            .GetProperty("EmployeeId").GetInt32() == id);
     }
 }

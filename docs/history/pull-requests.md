@@ -13,6 +13,8 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 - December 17 review for [PR #140](https://github.com/yojana-hawaii/ai-user-onboarding/pull/140): the [original hosted SQL gate](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49929250858/job/153888128026) returned HTTP 500 for three concurrent duplicate creates. The profile guard now preserves the deadlock error when SQL Server has already rolled back the transaction, so the employee API returns HTTP 409. The API requires an active local HR or Admin grant of `requests.submit`, consistent with ONB-01. Tests assert Manager denial, HR access and an empty result for pages beyond the result set.
 
+- The [next hosted run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/50146339681) passed the concurrency assertions and failed at the final employee audit assertion because EF Core cannot translate the ordinal string comparison to SQL. The test now filters audit rows in SQL and checks the employee ID in parsed JSON.
+
 ### Template preview — December 16, 2026
 
 - WBS 2.4 adds `POST /api/admin/access-templates/preview` and a preview panel on the access template page for TPL-08, branched from develop `647340c` after #125 and #138 merged. The endpoint requires `templates.manage` and antiforgery proof, validates that supplied lookup IDs are active and returns the WBS 2.3 matching result. It stores and audits nothing and adds no schema change or migration.
