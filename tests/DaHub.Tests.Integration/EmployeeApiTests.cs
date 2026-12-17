@@ -66,8 +66,8 @@ public sealed class EmployeeApiTests
         using var anonymous = new AccessTemplateTests.Fixture();
         using (var unauthenticated = await Send(anonymous, HttpMethod.Get, ""))
             Assert.Equal(HttpStatusCode.Unauthorized, unauthenticated.StatusCode);
-        // IT, Executive, Compliance and UrgentOperator do not hold requests.submit.
-        foreach (var role in new[] { 2, 4, 6, 7 })
+        // A Manager's requests.submit grant does not authorize the unscoped employee records API.
+        foreach (var role in new[] { 2, 3, 4, 6, 7 })
         {
             using var fixture = new AccessTemplateTests.Fixture(role);
             await fixture.SignIn();
@@ -82,13 +82,10 @@ public sealed class EmployeeApiTests
                 Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
             }
         }
-        // HR and Manager hold requests.submit alongside Admin.
-        foreach (var role in new[] { 1, 3 })
-        {
-            using var fixture = new AccessTemplateTests.Fixture(role);
-            await fixture.SignIn();
-            await Json(fixture, HttpMethod.Get, "", null, HttpStatusCode.OK);
-        }
+        using var hr = new AccessTemplateTests.Fixture(1);
+        await hr.SignIn();
+        await Json(hr, HttpMethod.Post, "", Person("synthetic.hr-created"), HttpStatusCode.Created);
+        await Json(hr, HttpMethod.Get, "", null, HttpStatusCode.OK);
         using var admin = new AccessTemplateTests.Fixture();
         await admin.SignIn();
         using (var noCsrf = await Send(admin, HttpMethod.Post, "", Person("no-proof"), csrf: false))
@@ -199,6 +196,8 @@ public sealed class EmployeeApiTests
         var all = await Json(fixture, HttpMethod.Get, "", null, HttpStatusCode.OK);
         Assert.Equal(3, all.GetProperty("total").GetInt32());
         Assert.Equal(25, all.GetProperty("pageSize").GetInt32());
+        var distantPage = await Json(fixture, HttpMethod.Get, "?page=2147483647&pageSize=100", null, HttpStatusCode.OK);
+        Assert.Empty(distantPage.GetProperty("items").EnumerateArray());
         foreach (var query in new[] { "?status=Unknown", "?pageSize=0", "?pageSize=101", "?page=0" })
             await Json(fixture, HttpMethod.Get, query, null, HttpStatusCode.BadRequest);
     }

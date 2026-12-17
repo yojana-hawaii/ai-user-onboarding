@@ -47,7 +47,7 @@ Template preview (TPL-08) accepts `{ departmentId, locationId, jobTitleId, speci
 
 ## Employee records
 
-`/api/employees` serves the onboarding wizard (ONB-01, ONB-01b) and requires a current session with `requests.submit`, which the default matrix gives HR, Manager and Admin. State-changing requests also require the `X-XSRF-TOKEN` antiforgery proof. Every response uses `Cache-Control: no-store`.
+`/api/employees` serves the onboarding wizard (ONB-01, ONB-01b) and requires a current session with `requests.submit` granted by an active local HR or Admin role. The Manager grant covers other request operations and confers no employee-record access. State-changing requests also require the `X-XSRF-TOKEN` antiforgery proof. Every response uses `Cache-Control: no-store`.
 
 | Request | Behavior |
 | --- | --- |

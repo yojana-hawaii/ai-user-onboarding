@@ -62,7 +62,7 @@ public static class EmployeeEndpoints
 
     public static void MapEmployees(this WebApplication app)
     {
-        var group = app.MapGroup("/api/employees").RequireAuthorization("Permission:requests.submit");
+        var group = app.MapGroup("/api/employees").RequireAuthorization("EmployeeRecords");
 
         group.MapGet("", (string? search, string? status, int? page, int? pageSize, HttpContext context, DaHubDbContext database) =>
             HandleAsync(context, async () =>
@@ -81,8 +81,10 @@ public static class EmployeeEndpoints
                         || (x.PreferredName != null && x.PreferredName.Contains(term))
                         || (x.LegalFirstName + " " + x.LegalLastName).Contains(term));
                 var total = await query.CountAsync(context.RequestAborted);
+                var offset = (number - 1L) * size;
+                if (offset >= total) return Results.Ok(new EmployeePage([], number, size, total));
                 var items = await query.OrderBy(x => x.LegalLastName).ThenBy(x => x.LegalFirstName).ThenBy(x => x.Id)
-                    .Skip((number - 1) * size).Take(size)
+                    .Skip((int)offset).Take(size)
                     .Select(x => new EmployeeSummary(x.Id, x.LegalFirstName, x.LegalLastName, x.PreferredName, x.Username,
                         x.Email, x.EmploymentType, x.VerificationStatus, x.Status))
                     .ToArrayAsync(context.RequestAborted);
