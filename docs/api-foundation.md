@@ -53,6 +53,7 @@ Template preview (TPL-08) accepts `{ departmentId, locationId, jobTitleId, speci
 | --- | --- |
 | `GET ?search=&status=&page=&pageSize=` | Returns `{ items, page, pageSize, total }`. `search` matches legal first, last or full name and preferred name. `status` must be `Active`, `PendingOnboard`, `Offboarded`, `Disabled` or `OnLeave`. Pages are 1-based; `pageSize` defaults to 25 and allows 1–100. Results sort by last name, first name and ID. |
 | `GET /{id}` | Returns the employee with its department, location, job title and specialty assignments as `{ id, isPrimary }`. |
+| `GET /preview-username?firstName=&lastName=` | Returns `{ username }` using the current employee username catalog. |
 | `POST` | Creates an employee and returns HTTP 201 with the record. |
 | `PUT /{id}` | Replaces the employee's fields. |
 | `POST /{id}/{departments,locations,job-titles,specialties}` | Adds an assignment from `{ id, isPrimary }`. |
@@ -64,6 +65,8 @@ Input covers legal first and last names (100 characters), an optional preferred 
 New records start as `PendingOnboard` and `PendingHR`. The API never sets status, HR verification or directory identifiers, and it does not return directory identifiers. Writes are allowed only while a record is pending HR verification. An HR-verified record returns HTTP 409 with type `urn:dahub:employee:verified` for every write, because its name, manager and assignments change through lifecycle requests. Primary reassignment clears the previous primary and saves before setting the new one, so the filtered one-primary indexes never see two primary rows. Each write runs in a serializable transaction with the [verified-worker profile guard](database-foundation.md#verified-worker-profile-guard). A deadlock or a concurrent primary change returns HTTP 409 with type `urn:dahub:employee:concurrent-change`.
 
 Each committed create, changed edit, assignment add or removal and primary change writes an `Employee*` audit event with the stable actor ID and the employee, assignment table and lookup IDs, in the same transaction. Audit events omit names, usernames and emails. Job title and specialty assignments record `AppUser:{id}` as `AssignedBy`. Specialty filtering by job title and the wizard itself belong to Sprint 3 WBS 3.1.
+
+Username preview (WBS 2.6) removes accents and keeps lowercase ASCII letters, digits and internal hyphens, so `Léa D’Ávila` becomes `ldavila`. Other characters are dropped. It tries a first initial plus surname (`jdoe`), then longer given-name prefixes (`jodoe`, `johdoe`, `johndoe`), then the first-initial form with a numeric suffix from 2 through 1000 (`jdoe2`, `jdoe3`). Candidates fit the [20-character sAMAccountName limit](https://learn.microsoft.com/en-us/windows/win32/ad/naming-properties) by shortening the surname, and a shortened surname never ends with a hyphen. Missing names, or names with no ASCII letter or digit after normalization, return HTTP 400. If the sequence is exhausted, the API returns HTTP 409. Preview checks existing app usernames without reserving a name or creating records. The onboarding wizard uses this as a suggestion. The provisioning workflow must recheck the app and directory and present the final username to IT before creating the account.
 
 ## Operational logging
 

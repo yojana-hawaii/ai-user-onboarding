@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using DaHub.Core.Employees;
 using DaHub.Core.Entities;
 using DaHub.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
@@ -89,6 +90,27 @@ public static class EmployeeEndpoints
                         x.Email, x.EmploymentType, x.VerificationStatus, x.Status))
                     .ToArrayAsync(context.RequestAborted);
                 return Results.Ok(new EmployeePage(items, number, size, total));
+            }));
+
+        group.MapGet("/preview-username", (string? firstName, string? lastName, HttpContext context, DaHubDbContext database) =>
+            HandleAsync(context, async () =>
+            {
+                Text(firstName, 100, "First name");
+                Text(lastName, 100, "Last name");
+                var first = UsernameGenerator.Normalize(firstName!);
+                var last = UsernameGenerator.Normalize(lastName!);
+                if (first.Length == 0 || last.Length == 0)
+                    throw new EmployeeInputException("First and last names must each contain an ASCII letter or digit after accents are removed.");
+
+                var username = await UsernameGenerator.FindAvailableAsync(first, last,
+                    (candidate, cancellationToken) => database.Employees.AnyAsync(
+                        employee => employee.Username.ToLower() == candidate, cancellationToken),
+                    context.RequestAborted);
+
+                return username is null
+                    ? Results.Problem(statusCode: 409, type: "urn:dahub:employee:username-unavailable",
+                        title: "No username is available in the automatic sequence")
+                    : Results.Ok(new { username });
             }));
 
         group.MapGet("/{id:int}", (int id, HttpContext context, DaHubDbContext database) =>
