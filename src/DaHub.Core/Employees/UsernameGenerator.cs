@@ -12,11 +12,22 @@ public static class UsernameGenerator
     public const int MaxLength = 20;
     private const int LastSuffix = 1000;
 
-    /// <summary>Lowercase ASCII letters and digits with internal hyphens. Accents are removed; other characters are dropped.</summary>
+    /// <summary>Lowercase ASCII letters and digits with internal hyphens, or an empty result for an unusable name.</summary>
     public static string Normalize(string name)
     {
-        var normalized = new StringBuilder(name.Length);
-        foreach (var c in name.Normalize(NormalizationForm.FormD))
+        string decomposed;
+        try
+        {
+            decomposed = name.Normalize(NormalizationForm.FormD);
+        }
+        catch (ArgumentException)
+        {
+            // Some Unicode input cannot be normalized and is unsuitable for automatic generation.
+            return string.Empty;
+        }
+
+        var normalized = new StringBuilder(decomposed.Length);
+        foreach (var c in decomposed)
         {
             if (char.IsAsciiLetterOrDigit(c) || c == '-')
                 normalized.Append(char.ToLowerInvariant(c));

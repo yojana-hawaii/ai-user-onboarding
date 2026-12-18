@@ -115,6 +115,7 @@ public sealed class EmployeeApiTests
         Assert.Equal("ldavila", accented.GetProperty("username").GetString());
         await Json(hr, HttpMethod.Get, "/preview-username?firstName=---&lastName=Doe", null, HttpStatusCode.BadRequest);
         await Json(hr, HttpMethod.Get, "/preview-username?firstName=%E6%9D%8E&lastName=Doe", null, HttpStatusCode.BadRequest);
+        await Json(hr, HttpMethod.Get, "/preview-username?firstName=%EF%BF%BE&lastName=Doe", null, HttpStatusCode.BadRequest);
         await Json(hr, HttpMethod.Get, "/preview-username?lastName=Doe", null, HttpStatusCode.BadRequest);
         hr.Change(database => Assert.Single(database.Employees));
         Assert.Single(EmployeeAudit(hr));
