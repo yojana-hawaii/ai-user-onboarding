@@ -108,5 +108,15 @@ internal static class EmployeeApiSqlAssertions
             .Select(x => x.NewValueJson!).ToArrayAsync();
         Assert.Contains(auditDetails, json => JsonSerializer.Deserialize<JsonElement>(json)
             .GetProperty("EmployeeId").GetInt32() == id);
+
+        // WBS 2.6 username preview: case-insensitive collision check in SQL, with no writes.
+        using (var taken = await client.PostAsJsonAsync(root, Person("JSQLPREVIEW", "jsqlpreview@example.test")))
+            Assert.Equal(HttpStatusCode.Created, taken.StatusCode);
+        var employees = await db.Employees.CountAsync();
+        var audits = await db.AuditLog.CountAsync();
+        var preview = await client.GetFromJsonAsync<JsonElement>($"{root}/preview-username?firstName=Jo&lastName=Sqlpreview");
+        Assert.Equal("josqlpreview", preview.GetProperty("username").GetString());
+        Assert.Equal(employees, await db.Employees.CountAsync());
+        Assert.Equal(audits, await db.AuditLog.CountAsync());
     }
 }

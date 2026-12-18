@@ -94,6 +94,55 @@ public sealed class EmployeeApiTests
     }
 
     [Fact]
+    public async Task UsernamePreviewChecksExistingEmployeesWithoutWriting()
+    {
+        const string route = "/preview-username?firstName=John&lastName=Doe";
+        using var anonymous = new AccessTemplateTests.Fixture();
+        using (var response = await Send(anonymous, HttpMethod.Get, route))
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+
+        using var manager = new AccessTemplateTests.Fixture(3);
+        await manager.SignIn();
+        using (var response = await Send(manager, HttpMethod.Get, route))
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        using var hr = new AccessTemplateTests.Fixture(1);
+        await hr.SignIn();
+        await Json(hr, HttpMethod.Post, "", Person("JDOE"), HttpStatusCode.Created);
+        var preview = await Json(hr, HttpMethod.Get, route, null, HttpStatusCode.OK);
+        Assert.Equal("jodoe", preview.GetProperty("username").GetString());
+        var accented = await Json(hr, HttpMethod.Get, "/preview-username?firstName=L%C3%A9a&lastName=D%E2%80%99%C3%81vila", null, HttpStatusCode.OK);
+        Assert.Equal("ldavila", accented.GetProperty("username").GetString());
+        await Json(hr, HttpMethod.Get, "/preview-username?firstName=---&lastName=Doe", null, HttpStatusCode.BadRequest);
+        await Json(hr, HttpMethod.Get, "/preview-username?firstName=%E6%9D%8E&lastName=Doe", null, HttpStatusCode.BadRequest);
+        await Json(hr, HttpMethod.Get, "/preview-username?lastName=Doe", null, HttpStatusCode.BadRequest);
+        hr.Change(database => Assert.Single(database.Employees));
+        Assert.Single(EmployeeAudit(hr));
+    }
+
+    [Fact]
+    public async Task UsernamePreviewReportsAnExhaustedSequence()
+    {
+        using var hr = new AccessTemplateTests.Fixture(1);
+        await hr.SignIn();
+        // "J Doe" has one prefix form and 999 numeric forms.
+        hr.Change(database => database.Employees.AddRange(
+            new[] { "jdoe" }.Concat(Enumerable.Range(2, 999).Select(n => $"jdoe{n}")).Select(username => new Employee
+            {
+                LegalFirstName = "Synthetic",
+                LegalLastName = "Taken",
+                Username = username,
+                Email = username + "@example.test",
+                EmploymentType = "FT"
+            })));
+
+        using var response = await Send(hr, HttpMethod.Get, "/preview-username?firstName=J&lastName=Doe");
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("username-unavailable", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        hr.Change(database => Assert.Equal(1000, database.Employees.Count()));
+    }
+
+    [Fact]
     public async Task CreatesReadsAndEditsPendingEmployeesWithAudit()
     {
         using var fixture = new AccessTemplateTests.Fixture();
