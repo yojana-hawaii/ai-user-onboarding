@@ -121,8 +121,8 @@ internal static class FirstReleaseSchemaAssertions
         var actualGrants = await StringsAsync(connection, "SELECT r.Name+N':'+p.Name FROM dahub_ita.AppRolePermissions rp JOIN dahub_ita.AppRoles r ON r.Id=rp.RoleId JOIN dahub_ita.AppPermissions p ON p.Id=rp.PermissionId");
         Assert.Equal(seeds.Grants.Order(StringComparer.Ordinal), actualGrants.Order(StringComparer.Ordinal));
         Assert.Equal(7, await ScalarAsync(connection, "SELECT COUNT(*) FROM dahub_ita.AppRoles"));
-        Assert.Equal(19, await ScalarAsync(connection, "SELECT COUNT(*) FROM dahub_ita.AppPermissions"));
-        Assert.Equal(39, await ScalarAsync(connection, "SELECT COUNT(*) FROM dahub_ita.AppRolePermissions"));
+        Assert.Equal(21, await ScalarAsync(connection, "SELECT COUNT(*) FROM dahub_ita.AppPermissions"));
+        Assert.Equal(43, await ScalarAsync(connection, "SELECT COUNT(*) FROM dahub_ita.AppRolePermissions"));
         Assert.Equal(0, await ScalarAsync(connection, "SELECT COUNT(*) FROM dahub_ita.AppUsers"));
         Assert.Equal(0, await ScalarAsync(connection, "SELECT COUNT(*) FROM dahub_ita.AppUserRoles"));
         Assert.Equal(0, await ScalarAsync(connection, "SELECT COUNT(*) FROM dahub_ita.AppPermissions WHERE Name=N'approvals.bypass'"));

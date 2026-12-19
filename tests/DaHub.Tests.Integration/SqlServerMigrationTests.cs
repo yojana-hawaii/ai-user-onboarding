@@ -95,7 +95,7 @@ public sealed class SqlServerMigrationTests
             await context.Database.MigrateAsync();
             await context.Database.MigrateAsync();
             Assert.False(context.Database.HasPendingModelChanges());
-            Assert.Equal(7, (await context.Database.GetAppliedMigrationsAsync()).Count());
+            Assert.Equal(8, (await context.Database.GetAppliedMigrationsAsync()).Count());
 
             await using var connection = new SqlConnection(admin.ConnectionString);
             await connection.OpenAsync();
@@ -176,6 +176,7 @@ public sealed class SqlServerMigrationTests
             await TemplateMatcherSqlAssertions.VerifyAsync(runtime.ConnectionString);
             await AccessTemplateSqlAssertions.VerifyAsync(connection, runtime.ConnectionString);
             await EmployeeApiSqlAssertions.VerifyAsync(runtime.ConnectionString);
+            await WorkerImportSqlAssertions.VerifyAsync(runtime.ConnectionString);
             await EnrollmentSqlAssertions.VerifyAsync(runtime.ConnectionString);
 
             // Partial rollback must preserve operator data without installing any site seeds on upgrade.
