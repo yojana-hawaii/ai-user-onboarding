@@ -9,6 +9,9 @@ using DaHub.API.OrganizationSeeds;
 using DaHub.API.Lookups;
 using DaHub.API.AccessTemplates;
 using DaHub.API.Employees;
+using DaHub.API.Workers;
+using DaHub.Core.Directory;
+using DaHub.Infrastructure.Directory;
 
 if (args.Contains("--worker", StringComparer.Ordinal))
 {
@@ -44,6 +47,11 @@ builder.Services.AddDbContext<DaHubDbContext>(options =>
         sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", DaHubDbContext.Schema));
 });
 builder.AddDependencyHealth();
+// WRK-02 directory reads for existing-worker import. Only the Development mock exists until live AD read is accepted.
+var directoryImport = builder.Configuration.GetSection("DirectoryImport").Get<DirectoryImportSettings>() ?? new();
+directoryImport.Validate(builder.Environment.IsDevelopment());
+if (directoryImport.Mode == "Mock")
+    builder.Services.AddSingleton<IDirectoryReader>(new MockDirectoryReader(directoryImport.MockSeed));
 
 var app = builder.Build();
 
@@ -81,6 +89,7 @@ app.MapOrganizationSeeds();
 app.MapLookups();
 app.MapAccessTemplates();
 app.MapEmployees();
+app.MapWorkers();
 app.MapFallback("{**path}", () => Results.NotFound()).AllowAnonymous();
 
 app.MapGet("/api/health/live", (HttpContext context) =>

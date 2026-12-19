@@ -22,6 +22,8 @@ export const workflows = {
   },
   'admin/reference-data': { label: 'Reference data', permissions: ['templates.manage'] },
   'admin/access-templates': { label: 'Access templates', permissions: ['templates.manage'] },
+  'workers/import': { label: 'Worker import', permissions: ['workers.import'] },
+  'workers/verification': { label: 'Worker verification', permissions: ['workers.verify'] },
 };
 
 export function hasPermissions(session: AppSession, required: readonly string[]) {
