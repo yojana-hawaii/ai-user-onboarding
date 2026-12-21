@@ -251,7 +251,8 @@ public static class WorkerEndpoints
                 || Same(x.Username, user.SamAccountName) || Same(x.Email, user.Mail));
             if (person is not null) reasons.Add("person-match");
             if (users.Any(other => other.ObjectGuid != user.ObjectGuid
-                && (Same(other.SamAccountName, user.SamAccountName) || Same(other.Mail, user.Mail))))
+                && (Same(other.SamAccountName, user.SamAccountName) || Same(other.Mail, user.Mail)
+                    || Same(EntraId(other.EntraObjectId), entra))))
                 reasons.Add("duplicate-in-selection");
             return reasons.Count == 0 ? Result("New", [], null) : Result("Review", [.. reasons], person?.Id);
         }).ToArray();

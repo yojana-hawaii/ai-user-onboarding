@@ -68,7 +68,12 @@ internal static class WorkerImportSqlAssertions
             });
         });
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
-        using (var login = await client.GetAsync("/test/seed-login")) { }
+        using (var login = await client.GetAsync("/test/seed-login"))
+            login.EnsureSuccessStatusCode();
+        var actorId = await db.AppExternalIdentities
+            .Where(x => x.ProviderKey == "Okta" && x.Issuer == "https://synthetic.okta.com" && x.Subject == "seed-subject")
+            .Select(x => x.AppUserId).SingleAsync();
+        var actor = FormattableString.Invariant($"AppUser:{actorId}");
         var csrf = await client.GetFromJsonAsync<JsonElement>("/api/auth/antiforgery");
         client.DefaultRequestHeaders.Add("X-XSRF-TOKEN", csrf.GetProperty("requestToken").GetString());
 
@@ -100,7 +105,7 @@ internal static class WorkerImportSqlAssertions
         Assert.False(await db.EmployeeAccounts.AnyAsync(x => x.ADObjectGuid == mixedCase));
 
         // The persistence guard rejects lifecycle requests for the unverified import and stores nothing.
-        db.Requests.Add(new WorkflowRequest { RequestType = "Transfer", EmployeeId = id, SubmittedByUPN = "AppUser:1" });
+        db.Requests.Add(new WorkflowRequest { RequestType = "Transfer", EmployeeId = id, SubmittedByUPN = actor });
         await Assert.ThrowsAsync<ValidationException>(() => db.SaveChangesAsync());
         db.ChangeTracker.Clear();
         Assert.False(await db.Requests.AnyAsync(x => x.EmployeeId == id));
@@ -125,12 +130,13 @@ internal static class WorkerImportSqlAssertions
         Assert.Single(verifications, HttpStatusCode.OK);
         Assert.All(verifications.Where(x => x != HttpStatusCode.OK), x => Assert.Equal(HttpStatusCode.Conflict, x));
         var verified = await db.Employees.AsNoTracking().SingleAsync(x => x.Id == id);
-        Assert.Equal(("Verified", "AppUser:1"), (verified.VerificationStatus, verified.VerifiedByUPN));
+        Assert.Equal(("Verified", actor), (verified.VerificationStatus, verified.VerifiedByUPN));
         Assert.NotNull(verified.VerifiedAt);
         Assert.Equal(1, await db.EmployeeDepartments.CountAsync(x => x.EmployeeId == id && x.IsPrimary));
         Assert.Equal(1, await db.EmployeeLocations.CountAsync(x => x.EmployeeId == id && x.IsPrimary));
         Assert.Equal(1, await db.EmployeeJobTitles.CountAsync(x => x.EmployeeId == id && x.IsPrimary));
         Assert.Equal(new DateOnly(2018, 7, 2), (await db.EmploymentPeriods.AsNoTracking().SingleAsync(x => x.EmployeeId == id)).StartDate);
-        Assert.Equal(1, await db.AuditLog.CountAsync(x => x.ActionType == "WorkerVerified" && x.NewValueJson == $"{{\"EmployeeId\":{id}}}"));
+        var audit = await db.AuditLog.SingleAsync(x => x.ActionType == "WorkerVerified" && x.NewValueJson == $"{{\"EmployeeId\":{id}}}");
+        Assert.Equal((actorId, actor), (audit.ActorUserId, audit.ActorUPN));
     }
 }

@@ -255,6 +255,31 @@ public sealed class WorkerImportTests
     }
 
     [Fact]
+    public async Task DuplicateEntraLinksStayInReviewWithoutWriting()
+    {
+        const string entraId = "30000000-0000-0000-0000-00000000000a";
+        using var fixture = new Fixture(2, new Directory(
+            User(Clean, "sclean", entraId),
+            User(Second, "ssecond", entraId.ToUpperInvariant())));
+        await fixture.SignIn();
+        var before = fixture.Counts();
+
+        var preview = await fixture.Json(HttpMethod.Get, "/directory", null, HttpStatusCode.OK);
+        var imported = await fixture.Import(Clean, Second);
+
+        foreach (var result in new[] { preview, imported })
+        {
+            Assert.Equal(2, result.GetArrayLength());
+            Assert.All(result.EnumerateArray(), item =>
+            {
+                Assert.Equal("Review", item.GetProperty("outcome").GetString());
+                Assert.Equal(["duplicate-in-selection"], Reasons(item));
+            });
+        }
+        Assert.Equal(before, fixture.Counts());
+    }
+
+    [Fact]
     public async Task ImportLinksStableIdsAndRepeatImportsDoNotDuplicate()
     {
         var directory = Standard();
