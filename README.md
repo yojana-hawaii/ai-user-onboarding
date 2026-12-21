@@ -223,6 +223,8 @@ EF tools generate idempotent SQL under the ignored `artifacts/migrations` direct
 
 GitHub Actions runs these native scripts. The security job provisions a disposable, loopback-only SQL Server 2022 instance. Repository administrators can inspect existing branch protection with `./scripts/configure-github-security.ps1 -Owner YOUR_OWNER -Repository YOUR_REPOSITORY`.
 
+A weekly `Stale branch report` workflow lists branches with no commits for 14 days in its run summary. It skips main, develop, protected branches and branches with an open pull request, and it deletes nothing. Scheduled runs and manual runs start only after the workflow reaches the default branch.
+
 ## Configure and use DaHub
 
 - Set up development sign-in, MFA, first-admin bootstrap and authorized identity enrollment. DaHub uses direct Okta OIDC with a server-side session store for a single API instance. [Authentication and local permissions](docs/authentication.md)

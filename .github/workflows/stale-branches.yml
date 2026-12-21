@@ -1,0 +1,59 @@
+name: Stale branch report
+
+on:
+  schedule:
+    - cron: '41 17 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  report:
+    name: Report stale branches
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      STALE_DAYS: 14
+    steps:
+      - name: List branches without commits for 14 days
+        shell: bash
+        run: |
+          set -euo pipefail
+          cutoff="$(date -u -d "-${STALE_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)"
+          skip="$RUNNER_TEMP/skip.txt"
+          printf 'main\ndevelop\n' > "$skip"
+          gh api "repos/${GITHUB_REPOSITORY}/branches?protected=true&per_page=100" --paginate --jq '.[].name' >> "$skip"
+          gh api graphql --paginate \
+            -F owner="${GITHUB_REPOSITORY%/*}" -F name="${GITHUB_REPOSITORY#*/}" \
+            -f query='query($owner: String!, $name: String!, $endCursor: String) {
+              repository(owner: $owner, name: $name) {
+                refs(refPrefix: "refs/heads/", first: 100, after: $endCursor) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes {
+                    name
+                    associatedPullRequests(states: OPEN) { totalCount }
+                    target { ... on Commit { committedDate } }
+                  }
+                }
+              }
+            }' \
+            --jq '.data.repository.refs.nodes[] | select(.associatedPullRequests.totalCount == 0) | [.target.committedDate, .name] | @tsv' |
+            sort |
+            awk -F '\t' -v cutoff="$cutoff" 'NR == FNR { skip[$0] = 1; next } !($2 in skip) && $1 < cutoff { printf "| `%s` | %s |\n", $2, $1 }' "$skip" - > "$RUNNER_TEMP/stale.md"
+          {
+            echo '## Stale branches'
+            echo
+            echo "No commits for ${STALE_DAYS} days (before ${cutoff}). main, develop, protected branches and branches with an open pull request are skipped. Nothing is deleted."
+            echo
+            if [ -s "$RUNNER_TEMP/stale.md" ]; then
+              echo '| Branch | Last commit |'
+              echo '| --- | --- |'
+              cat "$RUNNER_TEMP/stale.md"
+            else
+              echo 'None found.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
