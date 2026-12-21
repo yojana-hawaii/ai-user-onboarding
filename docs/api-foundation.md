@@ -94,6 +94,24 @@ Verification applies only to imported records still pending HR. A record created
 
 `DirectoryImport__Mode` is `Unconfigured` by default, and directory requests then return HTTP 503 `urn:dahub:worker:directory-unconfigured`. `Mock` is accepted only in Development. It serves a synthetic directory generated from `DirectoryImport__MockSeed` (default 2026). The same seed always produces the same accounts, and the directory always includes one disabled account, one without an email, one without an Entra link, one with an unsupported worker type and two sharing an email. No live AD or Entra reader exists yet. Live directory read access, its service identity and acceptance remain open. The Angular pages are at `/workers/import` and `/workers/verification`. The verification page also uses the onboarding lookups and employee search, which need `requests.submit`; the seeded HR and Admin roles have it.
 
+## Approval delegation
+
+`/api/delegations` implements APR-01 (WBS 2.8). A manager assigns a dated delegate for their own approvals with `approvals.delegate.own` (seeded for Manager). HR and Admin assign backups for any manager with `approvals.delegate.manage`. The existing `Delegation` authority policy decides each request: the manager acts only for the employee record linked to their app user, and backup authority covers every manager. State-changing requests require the `X-XSRF-TOKEN` antiforgery proof, and every response uses `Cache-Control: no-store`.
+
+| Request | Behavior |
+| --- | --- |
+| `GET ?managerId=` | Lists the manager's delegations, newest first, with status `Scheduled`, `Active`, `Expired` or `Revoked`. Without `managerId`, a manager gets their own list. HR and Admin must name the manager. |
+| `GET /delegates?managerId=&search=` | Up to 25 eligible delegates: active app users whose active role grants `approvals.action`, excluding the manager. |
+| `GET /managers?search=` | Up to 25 employees to choose a manager from. Requires `approvals.delegate.manage`. |
+| `POST` | Assigns `{ managerEmployeeId, delegateUserId, startsAt, endsAt }`. Returns HTTP 201. |
+| `POST /{id}/revoke` | Revokes a scheduled or active delegation. |
+
+Times are UTC instants and must include an offset. Windows are half-open: a delegation applies from `startsAt` until just before `endsAt`, so one may end exactly when the next starts. The end must follow the start, and the start cannot be more than five minutes in the past. Assignment rejects ineligible delegates, delegation to the manager's own app user, and any overlap with another unrevoked delegation for that manager (HTTP 409 `urn:dahub:delegation:overlap`). The overlap check runs in a serializable transaction, so concurrent assignments store at most one. The loser gets HTTP 409 `urn:dahub:delegation:concurrent-change`. Saved delegations are never edited: to change dates, revoke and assign again. Revocation keeps the row as history with `RevokedAt` and `RevokedByUPN`. A second revocation returns HTTP 409 `urn:dahub:delegation:revoked`, and an ended delegation returns HTTP 409 `urn:dahub:delegation:expired`. Assignment records `AssignedByUPN` as `AppUser:{id}`. Assignment and revocation write `ApprovalDelegateAssigned` and `ApprovalDelegateRevoked` audit events with the delegation, manager and delegate IDs. Assignment events also record the validity window.
+
+`DelegationResolver` answers who may decide an approval routed to a manager at a given instant. It reads only. The manager decides as `Manager`. A delegate decides as `Delegate`, with the delegation ID, only while the delegation is unrevoked and its window contains the instant. Eligibility is re-read at decision time, so a delegate who is deactivated or loses `approvals.action` can no longer decide. The request subject can never decide their own request, as manager or delegate. Routing deadlines and the original manager's escalation chain belong to the approval row, and delegation never changes them. Sprint 3 approval handling wires the resolver into routing and decisions, and records the actual decider.
+
+The Angular pages are `/approvals/delegation` for a manager's own delegations and `/admin/delegations` for HR and Admin backups. Both show and accept times in Honolulu time (UTC−10, no daylight saving time).
+
 ## Operational logging
 
 Serilog writes JSON to console and daily/size-rolled `api-*.jsonl` files. Each request completion records `CorrelationId`, stable local `ActorUserId`, local `ActorUPN` snapshot, HTTP method, route template (`RequestPath`) and status. Anonymous requests use `anonymous`. Unknown paths are `(unmatched)`; route templates avoid putting employee IDs or arbitrary URL text into logs.

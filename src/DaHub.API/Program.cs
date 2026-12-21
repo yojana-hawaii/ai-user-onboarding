@@ -12,6 +12,8 @@ using DaHub.API.Employees;
 using DaHub.API.Workers;
 using DaHub.Core.Directory;
 using DaHub.Infrastructure.Directory;
+using DaHub.API.Approvals;
+using DaHub.Infrastructure.Approvals;
 
 if (args.Contains("--worker", StringComparer.Ordinal))
 {
@@ -36,6 +38,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddNotificationQueue();
 builder.Services.AddScoped<SeedImporter>();
 builder.Services.AddScoped<EnrollmentService>();
+builder.Services.AddScoped<DelegationResolver>();
 builder.Services.AddDaHubAuthentication(builder.Configuration);
 builder.Services.AddDbContext<DaHubDbContext>(options =>
 {
@@ -90,6 +93,7 @@ app.MapLookups();
 app.MapAccessTemplates();
 app.MapEmployees();
 app.MapWorkers();
+app.MapDelegations();
 app.MapFallback("{**path}", () => Results.NotFound()).AllowAnonymous();
 
 app.MapGet("/api/health/live", (HttpContext context) =>
