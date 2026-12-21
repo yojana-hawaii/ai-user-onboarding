@@ -68,6 +68,32 @@ Each committed create, changed edit, assignment add or removal and primary chang
 
 Username preview (WBS 2.6) removes accents and keeps lowercase ASCII letters, digits and internal hyphens, so `Léa D’Ávila` becomes `ldavila`. Other characters are dropped. It tries a first initial plus surname (`jdoe`), then longer given-name prefixes (`jodoe`, `johdoe`, `johndoe`), then the first-initial form with a numeric suffix from 2 through 1000 (`jdoe2`, `jdoe3`). Candidates fit the [20-character sAMAccountName limit](https://learn.microsoft.com/en-us/windows/win32/ad/naming-properties) by shortening the surname, and a shortened surname never ends with a hyphen. Missing names, or names with no ASCII letter or digit after normalization, return HTTP 400. If the sequence is exhausted, the API returns HTTP 409. Preview checks existing app usernames without reserving a name or creating records. The onboarding wizard uses this as a suggestion. The provisioning workflow must recheck the app and directory and present the final username to IT before creating the account.
 
+## Existing-worker import
+
+`/api/workers` implements WRK-02 (WBS 2.7). IT links selected existing directory accounts to new app records, and HR verifies them before they can enter lifecycle workflows. Directory search, preview and import require `workers.import` (seeded for IT and Admin). The pending list and verification require `workers.verify` (seeded for HR and Admin). State-changing requests require the `X-XSRF-TOKEN` antiforgery proof, and every response uses `Cache-Control: no-store`. Nothing here writes to AD, Entra ID, Microsoft 365, groups or licenses.
+
+| Request | Behavior |
+| --- | --- |
+| `GET /directory?search=` | Searches the directory reader (up to 50 accounts) and classifies each account without writing: `New`, `AlreadyImported` with its `employeeId`, or `Review` with `reasons`. |
+| `POST /import` | Imports `{ objectGuids }` (1–50 distinct). Re-reads each account from the directory and returns, per GUID, `Created`, `AlreadyImported`, `Review` or `NotFound`. |
+| `GET /pending` | Lists imported records still pending HR verification. |
+| `POST /{id}/verify` | Confirms legal names, an optional preferred name, worker type, start date, an optional end date, a manager or `noManager: true`, and active primary department, location, job title and optional specialty. |
+
+Stable directory IDs decide matches. An account whose AD object GUID is already linked in `EmployeeAccounts` is `AlreadyImported`, even after a directory rename. Usernames and emails never link records automatically. These cases stay in `Review` and are not saved:
+
+- `person-match`: an app record already uses the account's username, email or a stable ID, ignoring case.
+- `entra-conflict`: the Entra object ID is linked to a different account, or an imported account now reports a different Entra ID.
+- `duplicate-in-selection`: another account in the same result shares the username or email.
+- `disabled`, `given-name`, `surname`, `username`, `email`, `worker-type` or `entra-id`: the account is disabled, or that attribute is missing or invalid.
+
+Resolving a review case means correcting the directory or the existing app record and running the import again. Manual linking and overrides are not implemented.
+
+Import runs in one serializable transaction. Each new account creates a `PendingHR` employee with status `Active`, `ImportedAt`, its AD and Entra IDs, and no start date. It also creates an `EmployeeAccounts` row and an open `EmploymentPeriods` row linked to that account. Each import writes a `WorkerImported` audit event with the employee and account IDs. A repeat import changes nothing. The unique AD and Entra indexes and serializable locks settle concurrent imports. A loser gets HTTP 409 with type `urn:dahub:worker:concurrent-change`, or reports `AlreadyImported` once the winner has committed.
+
+Verification applies only to imported records still pending HR. A record created through onboarding returns HTTP 409 `urn:dahub:worker:not-imported`, and a verified record returns HTTP 409 `urn:dahub:worker:verified`. A verification replaces any provisional assignments with the confirmed primary set. It records `VerifiedByUPN` as `AppUser:{id}` with `VerifiedAt` in UTC, and copies the type and start date onto the open employment period. It writes a `WorkerVerified` audit event with the employee ID. The [verified-worker profile guard](database-foundation.md#verified-worker-profile-guard) rejects lifecycle request rows for any worker who is not verified.
+
+`DirectoryImport__Mode` is `Unconfigured` by default, and directory requests then return HTTP 503 `urn:dahub:worker:directory-unconfigured`. `Mock` is accepted only in Development. It serves a synthetic directory generated from `DirectoryImport__MockSeed` (default 2026). The same seed always produces the same accounts, and the directory always includes one disabled account, one without an email, one without an Entra link, one with an unsupported worker type and two sharing an email. No live AD or Entra reader exists yet. Live directory read access, its service identity and acceptance remain open. The Angular pages are at `/workers/import` and `/workers/verification`. The verification page also uses the onboarding lookups and employee search, which need `requests.submit`; the seeded HR and Admin roles have it.
+
 ## Operational logging
 
 Serilog writes JSON to console and daily/size-rolled `api-*.jsonl` files. Each request completion records `CorrelationId`, stable local `ActorUserId`, local `ActorUPN` snapshot, HTTP method, route template (`RequestPath`) and status. Anonymous requests use `anonymous`. Unknown paths are `(unmatched)`; route templates avoid putting employee IDs or arbitrary URL text into logs.
@@ -100,6 +126,7 @@ Standard ASP.NET configuration loads Development user secrets for ID `dahub-api-
 | `Okta__ClientSecretFile` **or** `Okta__ClientSecret` | Exactly one protected file or injected configuration secret; ambiguous sources fail startup |
 | `Logging__Directory` | Restricted persistent production operational log directory |
 | `DirectoryHealth__Mode`, `DirectoryHealth__AdHost`, `DirectoryHealth__AdPort`, `DirectoryHealth__EntraTenantId` | Read-only directory probes described above |
+| `DirectoryImport__Mode`, `DirectoryImport__MockSeed` | Existing-worker import directory reader; `Unconfigured` outside Development |
 | `Kestrel__Certificates__Default__Path`, `Kestrel__Certificates__Default__KeyPath` | Provisioned TLS certificate and private-key paths |
 | `Https__Port` | Redirect destination port; 443 by default, 5081 for local API Compose |
 

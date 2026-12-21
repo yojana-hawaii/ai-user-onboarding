@@ -80,6 +80,23 @@ export const routes: Routes = [
         loadComponent: () => import('./access-templates').then((module) => module.AccessTemplates),
       },
       {
+        path: 'workers/import',
+        title: 'Worker import | DaHub',
+        canActivate: [permissionGuard],
+        runGuardsAndResolvers: 'always',
+        data: workflows['workers/import'],
+        loadComponent: () => import('./worker-import').then((module) => module.WorkerImport),
+      },
+      {
+        path: 'workers/verification',
+        title: 'Worker verification | DaHub',
+        canActivate: [permissionGuard],
+        runGuardsAndResolvers: 'always',
+        data: workflows['workers/verification'],
+        loadComponent: () =>
+          import('./worker-verification').then((module) => module.WorkerVerification),
+      },
+      {
         path: 'admin',
         pathMatch: 'full',
         canMatch: [featurePermissionGuard],
