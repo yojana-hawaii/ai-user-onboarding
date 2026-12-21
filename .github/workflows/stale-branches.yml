@@ -42,18 +42,19 @@ jobs:
             }' \
             --jq '.data.repository.refs.nodes[] | select(.associatedPullRequests.totalCount == 0) | [.target.committedDate, .name] | @tsv' |
             sort |
-            awk -F '\t' -v cutoff="$cutoff" 'NR == FNR { skip[$0] = 1; next } !($2 in skip) && $1 < cutoff { printf "| `%s` | %s |\n", $2, $1 }' "$skip" - > "$RUNNER_TEMP/stale.md"
+            awk -F '\t' -v cutoff="$cutoff" '
+              NR == FNR { skip[$0] = 1; next }
+              $1 != "" && !($2 in skip) && $1 < cutoff { printf "    %s  %s\n", $1, $2 }
+            ' "$skip" - > "$RUNNER_TEMP/stale.md"
           {
             echo '## Stale branches'
             echo
             echo "No commits for ${STALE_DAYS} days (before ${cutoff}). main, develop, protected branches and branches with an open pull request are skipped. Nothing is deleted."
             echo
             if [ -s "$RUNNER_TEMP/stale.md" ]; then
-              echo '| Branch | Last commit |'
-              echo '| --- | --- |'
+              echo '    Last commit           Branch'
               cat "$RUNNER_TEMP/stale.md"
             else
               echo 'None found.'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-          cat "$GITHUB_STEP_SUMMARY"
