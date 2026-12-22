@@ -40,7 +40,7 @@ public sealed record PendingWorker(int Id, string LegalFirstName, string LegalLa
 /// WRK-02 existing-worker import. IT previews and imports selected directory accounts as PendingHR records linked by
 /// stable AD/Entra IDs; HR then verifies them. Nothing here writes to a directory, account, group or license.
 /// </summary>
-public static class WorkerEndpoints
+public static partial class WorkerEndpoints
 {
     public const int MaxSelection = 50;
     private static readonly string[] EmploymentTypes = ["FT", "PT", "Contractor", "Volunteer", "Student", "Temporary"];
@@ -200,6 +200,8 @@ public static class WorkerEndpoints
                 await transaction.CommitAsync(cancellationToken);
                 return Results.Ok(new { id, verificationStatus = employee.VerificationStatus, verifiedAt = employee.VerifiedAt });
             }));
+
+        MapRehire(app);
     }
 
     /// <summary>
@@ -265,24 +267,35 @@ public static class WorkerEndpoints
         Text(input.LegalFirstName, 100, "Legal first name");
         Text(input.LegalLastName, 100, "Legal last name");
         if (input.PreferredName is not null) Text(input.PreferredName, 100, "Preferred name");
-        if (!EmploymentTypes.Contains(input.EmploymentType, StringComparer.Ordinal))
+        await ValidateEmploymentAsync(database, employee.Id, input.EmploymentType, input.StartDate, input.EndDate,
+            input.ManagerId, input.NoManager, input.DepartmentId, input.LocationId, input.JobTitleId, input.SpecialtyId,
+            cancellationToken);
+    }
+
+    /// <summary>Worker type, dates, manager and primary assignments HR confirms for an employment period.</summary>
+    private static async Task ValidateEmploymentAsync(DaHubDbContext database, int employeeId, string? employmentType,
+        DateOnly? startDate, DateOnly? endDate, int? managerId, bool noManager, int departmentId, int locationId, int jobTitleId,
+        int? specialtyId, CancellationToken cancellationToken)
+    {
+        if (!EmploymentTypes.Contains(employmentType, StringComparer.Ordinal))
             throw new WorkerInputException("Employment type must be FT, PT, Contractor, Volunteer, Student or Temporary.");
-        if (input.StartDate is null) throw new WorkerInputException("Start date is required.");
-        if (input.EndDate < input.StartDate) throw new WorkerInputException("End date cannot be before the start date.");
-        if (input.ManagerId is null != input.NoManager)
+        if (startDate is null) throw new WorkerInputException("Start date is required.");
+        if (endDate < startDate) throw new WorkerInputException("End date cannot be before the start date.");
+        if (managerId is null != noManager)
             throw new WorkerInputException("Select a manager or confirm that the worker has none.");
-        if (input.ManagerId is { } manager)
+        if (managerId is { } manager)
         {
-            if (manager == employee.Id) throw new WorkerInputException("A worker cannot be their own manager.");
+            if (manager == employeeId) throw new WorkerInputException("A worker cannot be their own manager.");
             if (!await database.Employees.AnyAsync(x => x.Id == manager, cancellationToken))
                 throw new WorkerInputException("The selected manager does not exist.");
         }
-        if (!await database.Departments.AnyAsync(x => x.Id == input.DepartmentId && x.IsActive, cancellationToken)
-            || !await database.Locations.AnyAsync(x => x.Id == input.LocationId && x.IsActive, cancellationToken)
-            || !await database.JobTitles.AnyAsync(x => x.Id == input.JobTitleId && x.IsActive, cancellationToken)
-            || (input.SpecialtyId is { } specialty && !await database.Specialties.AnyAsync(x => x.Id == specialty && x.IsActive, cancellationToken)))
+        if (!await database.Departments.AnyAsync(x => x.Id == departmentId && x.IsActive, cancellationToken)
+            || !await database.Locations.AnyAsync(x => x.Id == locationId && x.IsActive, cancellationToken)
+            || !await database.JobTitles.AnyAsync(x => x.Id == jobTitleId && x.IsActive, cancellationToken)
+            || (specialtyId is { } specialty && !await database.Specialties.AnyAsync(x => x.Id == specialty && x.IsActive, cancellationToken)))
             throw new WorkerInputException("Choose an active department, location, job title and, optionally, specialty.");
     }
+
 
     private static string? EntraId(string? value) =>
         Guid.TryParseExact(value, "D", out var id) && id != Guid.Empty ? id.ToString("D") : null;
