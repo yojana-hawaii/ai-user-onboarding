@@ -97,6 +97,22 @@ export const routes: Routes = [
           import('./worker-verification').then((module) => module.WorkerVerification),
       },
       {
+        path: 'approvals/delegation',
+        title: 'Approval delegation | DaHub',
+        canActivate: [permissionGuard],
+        runGuardsAndResolvers: 'always',
+        data: { ...workflows['approvals/delegation'], mode: 'own' },
+        loadComponent: () => import('./delegation').then((module) => module.Delegation),
+      },
+      {
+        path: 'admin/delegations',
+        title: 'Delegation backup | DaHub',
+        canActivate: [permissionGuard],
+        runGuardsAndResolvers: 'always',
+        data: { ...workflows['admin/delegations'], mode: 'backup' },
+        loadComponent: () => import('./delegation').then((module) => module.Delegation),
+      },
+      {
         path: 'admin',
         pathMatch: 'full',
         canMatch: [featurePermissionGuard],
