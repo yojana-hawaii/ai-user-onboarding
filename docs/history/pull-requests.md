@@ -12,6 +12,15 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 - The local security gate passed: no leaks in the tree or 233 commits, and 0 npm vulnerabilities. `verify.ps1` passed when run with an empty `APPDATA`, excluding the profile-dependent User Secrets test. Results: 67 unit and 282 integration tests, merged line coverage of 96.51% for the API, 100% for Core and 87.12% for Infrastructure, and 72 Chromium, Firefox and WebKit tests. A later frontend run after one added spec passed 76 tests with 97.96% lines and 84.85% functions, with lint and Prettier clean. The two SQL-only tests were skipped locally, so hosted CI provides the SQL evidence.
 - Not included: approval routing, decisions and recording the actual decider on approval rows (Sprint 3), and notifying delegates.
 
+- [PR #144 review](https://github.com/yojana-hawaii/ai-user-onboarding/pull/144) integrated develop after PR #143 and preserved both PR log entries. Delegation assignment now checks the caller in the same serializable transaction as the write. A regression checks that a new window ending at the current time is rejected, including when its start is within the allowed clock skew.
+
+### Stale branch report — December 21, 2026
+
+- By user decision on December 21, branches count as stale after 14 days without commits, and the report only lists them. GitHub's own Stale label uses a fixed threshold, so `.github/workflows/stale-branches.yml` runs weekly and on manual dispatch with read-only `contents` and `pull-requests` permissions. It skips main, develop, protected branches and branches with an open pull request, writes the list to the run summary and deletes nothing. It uses the runner's GitHub CLI and no third-party action.
+- The workflow script ran locally against the repository with read-only API calls and listed 68 branches whose last commit was before December 7. Scheduled and manual runs start only after the workflow reaches the default branch, main, so no hosted run exists yet. The local security gate passed. No application code changed, so `verify.ps1` was not run.
+
+- [PR #143 review](https://github.com/yojana-hawaii/ai-user-onboarding/pull/143) found that valid branch names containing pipes or backticks could break the Markdown table. The workflow now writes branch names as literal text in the run summary and omits rows with a missing commit date.
+
 ### Existing-worker import and HR verification — December 18, 2026
 
 - WBS 2.7 (WRK-02) adds `/api/workers`, branched from develop `5161310`. IT previews and imports selected directory accounts, and HR verifies the imported records. Nothing writes to a directory, account, group or license. By user decision on December 18, the directory reader is a read-only interface. Its only implementation is a seeded random synthetic mock limited to Development (`DirectoryImport:Mode=Mock`), so live AD and Entra read access stays open. Also by user decision, the new `workers.import` (IT and Admin) and `workers.verify` (HR and Admin) keys come from the `WorkerImportPermissions` migration, which inserts seed rows only.

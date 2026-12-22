@@ -97,13 +97,14 @@ public static class DelegationEndpoints
             {
                 var cancellationToken = context.RequestAborted;
                 if (input is null) throw new DelegationInputException("Delegation details are required.");
+                await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
                 var manager = await ManagerAsync(context, database, input.ManagerEmployeeId);
                 var now = clock.GetUtcNow().UtcDateTime;
                 var (startsAt, endsAt) = (Utc(input.StartsAt), Utc(input.EndsAt));
                 if (endsAt <= startsAt) throw new DelegationInputException("The end must be after the start.");
+                if (endsAt <= now) throw new DelegationInputException("The end must be in the future.");
                 if (startsAt < now - StartTolerance) throw new DelegationInputException("The start cannot be in the past.");
 
-                await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
                 var delegateEmployee = await database.AppUsers.Where(x => x.Id == input.DelegateUserId)
                     .Select(x => new { x.EmployeeId }).SingleOrDefaultAsync(cancellationToken);
                 if (delegateEmployee is null || !await resolver.IsEligibleAsync(input.DelegateUserId, cancellationToken))

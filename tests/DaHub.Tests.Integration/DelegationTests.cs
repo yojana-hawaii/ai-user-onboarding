@@ -304,6 +304,7 @@ public sealed class DelegationTests
         Assert.Equal(HttpStatusCode.BadRequest, await fixture.Status(HttpMethod.Post, "", Assign(Delegate, start, start, ManagerA)));
         Assert.Equal(HttpStatusCode.BadRequest, await fixture.Status(HttpMethod.Post, "", Assign(Delegate, start, start.AddHours(-1), ManagerA)));
         Assert.Equal(HttpStatusCode.BadRequest, await fixture.Status(HttpMethod.Post, "", Assign(Delegate, Now.AddHours(-1), start, ManagerA)));
+        Assert.Equal(HttpStatusCode.BadRequest, await fixture.Status(HttpMethod.Post, "", Assign(Delegate, Now.AddMinutes(-2), Now, ManagerA)));
         Assert.Equal(HttpStatusCode.BadRequest, await fixture.Status(HttpMethod.Post, "",
             $$"""{"managerEmployeeId":{{ManagerA}},"delegateUserId":{{Delegate}},"startsAt":"2099-01-01T00:00:00","endsAt":"2099-01-02T00:00:00"}"""));
         Assert.Equal(HttpStatusCode.BadRequest, await fixture.Status(HttpMethod.Post, "", "null"));
