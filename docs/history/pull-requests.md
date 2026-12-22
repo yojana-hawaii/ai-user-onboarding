@@ -21,6 +21,29 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 - The first [hosted review run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/50954360911) on `f2b1c27` failed at the disposable SQL adjacency assertion. The fixture now sends an explicit UTC timestamp after reading the prior window from SQL Server `datetime2`, which returns a `DateTime` without a kind. It still tests exact adjacency through the API.
 
+### Dependabot verification and merges — December 22, 2026
+
+All six updates passed Build, test and format and Security checks on the verified PR head before squash-merging to develop. GitHub required refreshed checks as the base advanced. The first refreshed Swagger UI build stalled during Ubuntu browser dependency downloads. The build rerun passed on the same commit.
+
+| PR | Update | Develop revision | Passing hosted checks |
+| --- | --- | --- | --- |
+| [#145](https://github.com/yojana-hawaii/ai-user-onboarding/pull/145) | typescript-eslint 8.76.0 | `94cc737` | [64a8439](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/50987745208) |
+| [#147](https://github.com/yojana-hawaii/ai-user-onboarding/pull/147) | Playwright 1.66.1 | `cc2e77b` | [bbd1b1b](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/51150142738) |
+| [#150](https://github.com/yojana-hawaii/ai-user-onboarding/pull/150) | Serilog.Sinks.File 8.0.0 | `541076a` | [a183a59](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/51151877602) |
+| [#151](https://github.com/yojana-hawaii/ai-user-onboarding/pull/151) | Swagger UI 11.0.1 | `be5ab8b` | [18f355d](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/51152832280) |
+| [#152](https://github.com/yojana-hawaii/ai-user-onboarding/pull/152) | System.Security.Cryptography.Pkcs 11.0.1 | `336f792` | [987f80f](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/51157032379) |
+| [#153](https://github.com/yojana-hawaii/ai-user-onboarding/pull/153) | xUnit Visual Studio runner 4.0.2 | `76a5f9b` | [aa1d835](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/51158126525) |
+
+### Serilog dependency remediation — December 22, 2026
+
+- Supersedes [#135](https://github.com/yojana-hawaii/ai-user-onboarding/pull/135). The original Serilog.AspNetCore 11.0.1 proposal failed NuGet audit because Microsoft.Extensions.DependencyModel resolved System.Text.Json 11.0.0. The API now explicitly references System.Text.Json 11.0.1, the patched version for [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) and [CVE-2026-136570](https://github.com/advisories/GHSA-mr7c-36pq-2g89). Both the API and integration test graphs resolve the patched package under full NuGet audit.
+- The native security and isolated functional gates passed on the candidate. The focused API check passed 21 tests, and the functional gate passed 67 unit tests, 282 integration tests, and 72 Chromium, Firefox and WebKit tests using the merged Playwright 1.66.1 lockfile. Hosted CI covers the profile-dependent User Secrets test and two separate disposable SQL tests.
+
+### Frontend transitive dependency audit — December 22, 2026
+
+- [Angular PR #154](https://github.com/yojana-hawaii/ai-user-onboarding/pull/154) merged at 7825b3e after [its required checks](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/51159161470) passed on c4a881b. The three single-package Angular PRs were closed.
+- The next [Serilog PR security check](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/51162839156/attempts/1) failed on the newly published domutils advisories. The lockfile moves domutils from 4.0.2 to 4.1.2 and updates its required dom-serializer and nested entities entries. Existing peer constraints and the npm audit gate apply to the repaired graph. [domutils advisory](https://github.com/advisories/GHSA-42h4-gpjh-8xhf)
+
 ### Stale branch report — December 21, 2026
 
 - By user decision on December 21, branches count as stale after 14 days without commits, and the report only lists them. GitHub's own Stale label uses a fixed threshold, so `.github/workflows/stale-branches.yml` runs weekly and on manual dispatch with read-only `contents` and `pull-requests` permissions. It skips main, develop, protected branches and branches with an open pull request, writes the list to the run summary and deletes nothing. It uses the runner's GitHub CLI and no third-party action.
