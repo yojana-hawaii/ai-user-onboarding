@@ -14,6 +14,8 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 - [PR #144 review](https://github.com/yojana-hawaii/ai-user-onboarding/pull/144) integrated develop after PR #143 and preserved both PR log entries. Delegation assignment now checks the caller in the same serializable transaction as the write. A regression checks that a new window ending at the current time is rejected, including when its start is within the allowed clock skew.
 
+- The first [hosted review run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/50954360911) on `f2b1c27` failed at the disposable SQL adjacency assertion. The fixture now sends an explicit UTC timestamp after reading the prior window from SQL Server `datetime2`, which returns a `DateTime` without a kind. It still tests exact adjacency through the API.
+
 ### Stale branch report — December 21, 2026
 
 - By user decision on December 21, branches count as stale after 14 days without commits, and the report only lists them. GitHub's own Stale label uses a fixed threshold, so `.github/workflows/stale-branches.yml` runs weekly and on manual dispatch with read-only `contents` and `pull-requests` permissions. It skips main, develop, protected branches and branches with an open pull request, writes the list to the run summary and deletes nothing. It uses the runner's GitHub CLI and no third-party action.

@@ -75,13 +75,14 @@ internal static class DelegationSqlAssertions
         Assert.Equal(1, await db.AuditLog.CountAsync(x => x.ActionType == "ApprovalDelegateAssigned" && x.ActorUserId == actorId
             && x.NewValueJson!.Contains($"\"DelegationId\":{stored.Id},")));
 
-        // An adjacent window is accepted, and decision-time resolution follows the half-open windows.
+        // SQL Server datetime2 returns timestamps without a kind. The API requires an explicit offset.
+        var adjacentStart = DateTime.SpecifyKind(stored.EndsAt, DateTimeKind.Utc);
         using (var adjacent = await client.PostAsJsonAsync("/api/delegations", new
         {
             managerEmployeeId = manager.Id,
             delegateUserId = delegateUser.Id,
-            startsAt = stored.EndsAt,
-            endsAt = stored.EndsAt.AddDays(1)
+            startsAt = adjacentStart,
+            endsAt = adjacentStart.AddDays(1)
         }))
             Assert.Equal(HttpStatusCode.Created, adjacent.StatusCode);
         // Times read back from SQL Server serialize as UTC so the browser can show Honolulu time.
