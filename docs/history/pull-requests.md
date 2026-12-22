@@ -16,6 +16,11 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 - The first [hosted review run](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/50954360911) on `f2b1c27` failed at the disposable SQL adjacency assertion. The fixture now sends an explicit UTC timestamp after reading the prior window from SQL Server `datetime2`, which returns a `DateTime` without a kind. It still tests exact adjacency through the API.
 
+### Serilog dependency remediation — December 22, 2026
+
+- Supersedes [#135](https://github.com/yojana-hawaii/ai-user-onboarding/pull/135). The original Serilog.AspNetCore 11.0.1 proposal failed NuGet audit because Microsoft.Extensions.DependencyModel resolved System.Text.Json 11.0.0. The API now explicitly references System.Text.Json 11.0.1, the patched version for [CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) and [CVE-2026-136570](https://github.com/advisories/GHSA-mr7c-36pq-2g89). Both the API and integration test graphs resolve the patched package under full NuGet audit.
+- The native security and isolated functional gates passed on the candidate. The focused API check passed 21 tests, and the functional gate passed 67 unit tests, 282 integration tests, and 72 Chromium, Firefox and WebKit tests using the merged Playwright 1.66.1 lockfile. Hosted CI covers the profile-dependent User Secrets test and two separate disposable SQL tests.
+
 ### Stale branch report — December 21, 2026
 
 - By user decision on December 21, branches count as stale after 14 days without commits, and the report only lists them. GitHub's own Stale label uses a fixed threshold, so `.github/workflows/stale-branches.yml` runs weekly and on manual dispatch with read-only `contents` and `pull-requests` permissions. It skips main, develop, protected branches and branches with an open pull request, writes the list to the run summary and deletes nothing. It uses the runner's GitHub CLI and no third-party action.
