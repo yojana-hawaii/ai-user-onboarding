@@ -4,6 +4,11 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Angular 22.3.4 package alignment — December 22, 2026
+
+- Consolidates Dependabot [#146](https://github.com/yojana-hawaii/ai-user-onboarding/pull/146), [#148](https://github.com/yojana-hawaii/ai-user-onboarding/pull/148) and [#149](https://github.com/yojana-hawaii/ai-user-onboarding/pull/149). The individual branches failed npm peer resolution. The six pinned Angular framework and compiler packages move together from 22.3.3 to 22.3.4. Angular CLI and build remain at 22.3.1.
+- Strict peer resolution regenerated just the six affected lockfile entries and root dependency metadata. The native Windows security gate and isolated functional gate passed on the candidate, including 67 unit tests, 282 integration tests and 72 Chromium, Firefox and WebKit tests. The profile-dependent User Secrets test and the two SQL-only tests are covered separately in hosted CI.
+
 ### Dated approval delegation — December 21, 2026
 
 - WBS 2.8 (APR-01) adds `/api/delegations`, branched from develop `599acd2`. There is no schema change or migration: it uses the existing `ApprovalDelegations` table, the `approvals.delegate.own` (Manager) and `approvals.delegate.manage` (HR and Admin) permissions, and the `Delegation` authority policy. By user decision on December 21, a delegate must be an active app user whose active role grants `approvals.action`, rechecked at decision time. Also by user decision, saved delegations are never edited; dates change by revoking and assigning again.
