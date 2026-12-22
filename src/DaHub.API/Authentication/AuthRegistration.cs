@@ -39,7 +39,7 @@ public static class AuthRegistration
         services.AddAuthorization(options =>
         {
             options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
-            foreach (var operation in new[] { "Urgent", "Delegation", "Retention", "EmployeeRecords" })
+            foreach (var operation in new[] { "Urgent", "Delegation", "Retention", "EmployeeRecords", "WorkerHistory" })
                 options.AddPolicy(operation, policy => policy.RequireAuthenticatedUser()
                     .AddRequirements(new AuthorityRequirement(operation)));
         });

@@ -24,6 +24,8 @@ export const workflows = {
   'admin/access-templates': { label: 'Access templates', permissions: ['templates.manage'] },
   'workers/import': { label: 'Worker import', permissions: ['workers.import'] },
   'workers/verification': { label: 'Worker verification', permissions: ['workers.verify'] },
+  'workers/rehire': { label: 'Rehire', permissions: ['workers.verify'] },
+  'workers/rehire-accounts': { label: 'Rehire accounts', permissions: ['workers.import'] },
   'approvals/delegation': { label: 'Approval delegation', permissions: ['approvals.delegate.own'] },
   'admin/delegations': { label: 'Delegation backup', permissions: ['approvals.delegate.manage'] },
 };

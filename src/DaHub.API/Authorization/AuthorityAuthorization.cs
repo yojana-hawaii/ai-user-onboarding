@@ -43,6 +43,9 @@ public sealed class AuthorityHandler(IServiceProvider services)
         }
         else if (requirement.Operation == "Retention")
             allowed = Has("retention.manage");
+        // HR opens rehire periods and IT decides their accounts; both read the same history.
+        else if (requirement.Operation == "WorkerHistory")
+            allowed = Has("workers.verify") || Has("workers.import");
         else if (requirement.Operation == "EmployeeRecords" && Has("requests.submit")
             && int.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var employeeActorId))
         {
