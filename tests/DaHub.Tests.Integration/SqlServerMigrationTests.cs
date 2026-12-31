@@ -178,6 +178,7 @@ public sealed class SqlServerMigrationTests
             await EmployeeApiSqlAssertions.VerifyAsync(runtime.ConnectionString);
             await WorkerImportSqlAssertions.VerifyAsync(runtime.ConnectionString);
             await DelegationSqlAssertions.VerifyAsync(runtime.ConnectionString);
+            await RehireSqlAssertions.VerifyAsync(runtime.ConnectionString);
             await EnrollmentSqlAssertions.VerifyAsync(runtime.ConnectionString);
 
             // Partial rollback must preserve operator data without installing any site seeds on upgrade.
