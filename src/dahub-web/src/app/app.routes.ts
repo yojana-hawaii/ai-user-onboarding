@@ -97,6 +97,22 @@ export const routes: Routes = [
           import('./worker-verification').then((module) => module.WorkerVerification),
       },
       {
+        path: 'workers/rehire',
+        title: 'Rehire | DaHub',
+        canActivate: [permissionGuard],
+        runGuardsAndResolvers: 'always',
+        data: { ...workflows['workers/rehire'], mode: 'hr' },
+        loadComponent: () => import('./rehire').then((module) => module.Rehire),
+      },
+      {
+        path: 'workers/rehire-accounts',
+        title: 'Rehire accounts | DaHub',
+        canActivate: [permissionGuard],
+        runGuardsAndResolvers: 'always',
+        data: { ...workflows['workers/rehire-accounts'], mode: 'it' },
+        loadComponent: () => import('./rehire').then((module) => module.Rehire),
+      },
+      {
         path: 'approvals/delegation',
         title: 'Approval delegation | DaHub',
         canActivate: [permissionGuard],
