@@ -32,6 +32,7 @@ public static partial class WorkerEndpoints
 {
     public const int MaxReason = 500;
     private const string DecisionAudit = "RehireAccountDecided";
+    private const string PendingRehireStatus = "PendingOnboard";
     private static readonly string[] Separated = ["Offboarded", "Disabled"];
 
     private static void MapRehire(WebApplication app)
@@ -88,7 +89,7 @@ public static partial class WorkerEndpoints
                 employee.StartDate = input.StartDate;
                 employee.EndDate = input.EndDate;
                 employee.ManagerId = input.ManagerId;
-                employee.Status = "PendingOnboard";
+                employee.Status = PendingRehireStatus;
                 employee.UpdatedAt = now;
                 await database.SaveChangesAsync(cancellationToken);
                 Audit(database, actor, upn, now, "EmploymentPeriodCreated",
@@ -121,6 +122,8 @@ public static partial class WorkerEndpoints
                     throw new WorkerConflictException("superseded", "A newer employment period exists for this worker");
 
                 var employee = await database.Employees.SingleAsync(x => x.Id == period.EmployeeId, cancellationToken);
+                if (!CanDecideRehireAccount(employee))
+                    throw new WorkerConflictException("not-pending-rehire", "The worker is no longer awaiting a rehire account decision");
                 if (input.AccountId is { } accountId)
                 {
                     // Only the person's own, unretired account; the composite foreign key enforces ownership as well.
@@ -210,6 +213,7 @@ public static partial class WorkerEndpoints
     /// <summary>Rehire periods (any period after a worker's first) still waiting for IT's account decision.</summary>
     private static IQueryable<EmploymentPeriod> PendingPeriods(DaHubDbContext database) =>
         database.EmploymentPeriods.Where(p => p.AccountDecision == null
+            && database.Employees.Any(e => e.Id == p.EmployeeId && e.Status == PendingRehireStatus && e.VerificationStatus == "Verified")
             && database.EmploymentPeriods.Any(earlier => earlier.EmployeeId == p.EmployeeId && earlier.Id < p.Id)
             && !database.EmploymentPeriods.Any(later => later.EmployeeId == p.EmployeeId && later.Id > p.Id));
 
@@ -243,11 +247,14 @@ public static partial class WorkerEndpoints
         var latest = views.LastOrDefault();
         return new(employee.Id, employee.LegalFirstName, employee.LegalLastName, employee.PreferredName, employee.Username,
             employee.EmploymentType, employee.Status, employee.VerificationStatus,
-            latest is { Rehire: true, AccountDecision: null } ? latest.Id : null, [.. views],
+            CanDecideRehireAccount(employee) && latest is { Rehire: true, AccountDecision: null } ? latest.Id : null, [.. views],
             [.. accounts.Select(x => new AccountView(x.Id, x.Username, x.Email, x.ADObjectGuid, x.EntraObjectId, Utc(x.LinkedAt)!.Value, Utc(x.RetiredAt)))],
             // Fresh evaluation from the current assignments; nothing is copied from an earlier period.
             await TemplateMatcher.MatchEmployeeAsync(database, id, cancellationToken));
     }
+
+    private static bool CanDecideRehireAccount(Employee employee) =>
+        employee.Status == PendingRehireStatus && employee.VerificationStatus == "Verified";
 
     // SQL datetime2 values come back unspecified; they are stored as UTC.
     private static DateTime? Utc(DateTime? value) => value is { } v ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : null;

@@ -439,6 +439,7 @@ export class Rehire {
 
   open(id: number) {
     this.busy.set(true);
+    this.history.set(null);
     this.message.set('');
     this.form.set({ ...blankRehire });
     this.decision.set({ decision: '', accountId: '', reason: '' });

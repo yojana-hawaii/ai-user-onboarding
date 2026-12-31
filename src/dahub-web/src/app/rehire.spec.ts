@@ -293,6 +293,26 @@ describe('Rehire', () => {
     expect(page.message()).toBe('Rehire unavailable. Check your permissions and connection.');
   });
 
+  it('clears the previous worker and actions when another history cannot load', () => {
+    const { fixture, page, http } = setup('it');
+    http.expectOne('/api/workers/rehires').flush([{ ...candidate, pendingPeriodId: 21 }]);
+    page.open(7);
+    http.expectOne('/api/workers/7/history').flush(rehired);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('#decision-reason')).not.toBeNull();
+
+    page.open(8);
+    fixture.detectChanges();
+    expect(page.history()).toBeNull();
+    expect(element.querySelector('#decision-reason')).toBeNull();
+    http.expectOne('/api/workers/8/history').flush({}, { status: 404, statusText: 'Missing' });
+    fixture.detectChanges();
+    expect(page.history()).toBeNull();
+    expect(element.querySelector('#decision-reason')).toBeNull();
+    expect(page.message()).toContain('no longer exists');
+  });
+
   it('drives the IT decision form through the page', () => {
     const { fixture, page, http } = setup('it');
     http.expectOne('/api/workers/rehires').flush([{ ...candidate, pendingPeriodId: 21 }]);

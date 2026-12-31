@@ -336,6 +336,32 @@ public sealed class RehireTests
     }
 
     [Theory]
+    [InlineData("Offboarded")]
+    [InlineData("Disabled")]
+    [InlineData("Active")]
+    public async Task NoAccountDecisionAfterWorkerLeavesPendingOnboard(string status)
+    {
+        using var fixture = new Fixture(5);
+        await fixture.SignIn();
+        var rehired = await fixture.Rehire(Returning, Rehire(), HttpStatusCode.Created);
+        var periodId = rehired.GetProperty("pendingPeriodId").GetInt32();
+
+        fixture.Change(db => db.Employees.Single(x => x.Id == Returning).Status = status);
+
+        var history = await fixture.Json(HttpMethod.Get, $"/{Returning}/history", null, HttpStatusCode.OK);
+        Assert.Equal(JsonValueKind.Null, history.GetProperty("pendingPeriodId").ValueKind);
+        var candidates = await fixture.Json(HttpMethod.Get, "/rehires?search=sreturn", null, HttpStatusCode.OK);
+        Assert.All(candidates.EnumerateArray(), worker =>
+            Assert.Equal(JsonValueKind.Null, worker.GetProperty("pendingPeriodId").ValueKind));
+        Assert.Equal("urn:dahub:worker:not-pending-rehire", Type(await fixture.Decide(periodId,
+            new { decision = "Reuse", accountId = CurrentAccount, reason = "Synthetic reason" }, HttpStatusCode.Conflict)));
+        var period = fixture.Read(db => db.EmploymentPeriods.Single(x => x.Id == periodId));
+        Assert.Null(period.AccountDecision);
+        Assert.Null(period.AccountId);
+        Assert.Equal(0, fixture.Read(db => db.AuditLog.Count(x => x.ActionType == "RehireAccountDecided")));
+    }
+
+    [Theory]
     [InlineData("FT")]
     [InlineData("PT")]
     [InlineData("Contractor")]
