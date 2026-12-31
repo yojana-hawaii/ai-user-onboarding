@@ -40,7 +40,7 @@ internal static class OnboardingSqlAssertions
         db.AccessTemplateGroups.Add(new AccessTemplateGroup
         {
             TemplateId = template.Id,
-            GroupType = "AD",
+            GroupType = "AD_Security",
             GroupName = "Synthetic onboarding group",
             GroupIdentifier = "CN=Onboarding,DC=example,DC=test"
         });

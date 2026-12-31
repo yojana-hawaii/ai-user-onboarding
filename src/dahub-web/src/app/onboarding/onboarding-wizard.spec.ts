@@ -40,7 +40,7 @@ const access: ResolvedAccess = {
       matchedOn: 'All employees (no criteria)',
       groups: [
         {
-          groupType: 'AD',
+          groupType: 'AD_Security',
           groupName: 'Synthetic staff',
           groupIdentifier: 'CN=Staff,DC=example,DC=test',
           isRequired: true,
@@ -243,7 +243,7 @@ describe('Onboarding wizard', () => {
       'Medical nurses (version 3)',
     ]);
     expect(cards[0].textContent).toContain('Matched on: All employees (no criteria)');
-    expect(cards[0].textContent).toContain('AD: Synthetic staff');
+    expect(cards[0].textContent).toContain('AD_Security: Synthetic staff');
     expect(cards[1].textContent).toContain(
       'Department: Synthetic medical, JobTitle: Synthetic nurse',
     );

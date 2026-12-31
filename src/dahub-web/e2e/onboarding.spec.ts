@@ -66,7 +66,7 @@ test('HR completes the three-step new-hire wizard', async ({ page }) => {
             matchedOn: 'Department: Synthetic medical, JobTitle: Synthetic nurse',
             groups: [
               {
-                groupType: 'Entra',
+                groupType: 'Entra_Group',
                 groupName: 'Synthetic nurses',
                 groupIdentifier: '00000000-0000-0000-0000-0000000000aa',
                 isRequired: false,
@@ -129,7 +129,7 @@ test('HR completes the three-step new-hire wizard', async ({ page }) => {
   await expect(
     page.getByText('Matched on: Department: Synthetic medical, JobTitle: Synthetic nurse'),
   ).toBeVisible();
-  await expect(page.getByText('Entra: Synthetic nurses')).toBeVisible();
+  await expect(page.getByText('Entra_Group: Synthetic nurses')).toBeVisible();
   expect(previewed).toEqual({
     departments: [{ id: 1, isPrimary: true }],
     locations: [

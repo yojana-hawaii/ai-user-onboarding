@@ -89,8 +89,8 @@ public sealed class OnboardingTests
                     },
                     new AccessTemplate { Id = 3, Name = "Dental only", DepartmentId = 2, LocationId = 2, M365LicenseSku = "O365_BUSINESS_PREMIUM", CreatedByUPN = "system:test" });
                 database.AccessTemplateGroups.AddRange(
-                    new AccessTemplateGroup { Id = 1, TemplateId = 1, GroupType = "AD", GroupName = "Synthetic staff", GroupIdentifier = "CN=Staff,DC=example,DC=test", IsRequired = true },
-                    new AccessTemplateGroup { Id = 2, TemplateId = 2, GroupType = "Entra", GroupName = "Synthetic nurses", GroupIdentifier = "00000000-0000-0000-0000-0000000000aa" });
+                    new AccessTemplateGroup { Id = 1, TemplateId = 1, GroupType = "AD_Security", GroupName = "Synthetic staff", GroupIdentifier = "CN=Staff,DC=example,DC=test", IsRequired = true },
+                    new AccessTemplateGroup { Id = 2, TemplateId = 2, GroupType = "Entra_Group", GroupName = "Synthetic nurses", GroupIdentifier = "00000000-0000-0000-0000-0000000000aa" });
                 database.Employees.AddRange(
                     Existing(10, "Synthetic", "Manager", "smanager", "Active"),
                     Existing(11, "Synthetic", "Former", "sformer", "Offboarded"),
