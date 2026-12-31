@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Data;
 using DaHub.Core.Employees;
 using DaHub.Core.Entities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -74,9 +75,11 @@ public sealed partial class DaHubDbContext
             if (acceptAllChangesOnSuccess) ChangeTracker.AcceptAllChanges();
             return count;
         }
-        catch
+        catch (Exception exception)
         {
-            if (existing is not null) await existing.RollbackToSavepointAsync(savepoint, CancellationToken.None).ConfigureAwait(false);
+            // SQL Server already rolled back the whole transaction for a deadlock victim.
+            if (existing is not null && exception.GetBaseException() is not SqlException { Number: 1205 })
+                await existing.RollbackToSavepointAsync(savepoint, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
     }

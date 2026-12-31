@@ -38,6 +38,8 @@ const roles = [
       'Audit',
       'Administration',
       'Organization seed data',
+      'Reference data',
+      'Access templates',
     ],
   },
   { name: 'Compliance', permissions: ['audit.search', 'audit.export'], links: ['Audit'] },

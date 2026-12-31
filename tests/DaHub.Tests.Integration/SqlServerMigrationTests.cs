@@ -95,7 +95,7 @@ public sealed class SqlServerMigrationTests
             await context.Database.MigrateAsync();
             await context.Database.MigrateAsync();
             Assert.False(context.Database.HasPendingModelChanges());
-            Assert.Equal(7, (await context.Database.GetAppliedMigrationsAsync()).Count());
+            Assert.Equal(8, (await context.Database.GetAppliedMigrationsAsync()).Count());
 
             await using var connection = new SqlConnection(admin.ConnectionString);
             await connection.OpenAsync();
@@ -172,13 +172,20 @@ public sealed class SqlServerMigrationTests
             }
 
             await SeedSqlAssertions.VerifyAsync(runtime.ConnectionString);
+            await LookupSqlAssertions.VerifyAsync(connection, runtime.ConnectionString);
+            await TemplateMatcherSqlAssertions.VerifyAsync(runtime.ConnectionString);
+            await AccessTemplateSqlAssertions.VerifyAsync(connection, runtime.ConnectionString);
+            await EmployeeApiSqlAssertions.VerifyAsync(runtime.ConnectionString);
+            await WorkerImportSqlAssertions.VerifyAsync(runtime.ConnectionString);
+            await DelegationSqlAssertions.VerifyAsync(runtime.ConnectionString);
+            await RehireSqlAssertions.VerifyAsync(runtime.ConnectionString);
             await EnrollmentSqlAssertions.VerifyAsync(runtime.ConnectionString);
 
             // Partial rollback must preserve operator data without installing any site seeds on upgrade.
             await context.GetService<IMigrator>().MigrateAsync(baseline);
             Assert.Equal("Synthetic clinic", (await context.Locations.AsNoTracking().SingleAsync(x => x.SiteCode == "TEST")).Name);
             await context.Database.MigrateAsync();
-            Assert.Equal(6, await context.Locations.CountAsync());
+            Assert.Equal(7, await context.Locations.CountAsync());
 
             // Exercise Down on this disposable database, never the developer's DaHub database.
             await context.GetService<IMigrator>().MigrateAsync("0");

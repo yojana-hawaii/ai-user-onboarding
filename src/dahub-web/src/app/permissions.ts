@@ -20,6 +20,14 @@ export const workflows = {
     label: 'Organization seed data',
     permissions: ['templates.manage', 'users.manage'],
   },
+  'admin/reference-data': { label: 'Reference data', permissions: ['templates.manage'] },
+  'admin/access-templates': { label: 'Access templates', permissions: ['templates.manage'] },
+  'workers/import': { label: 'Worker import', permissions: ['workers.import'] },
+  'workers/verification': { label: 'Worker verification', permissions: ['workers.verify'] },
+  'workers/rehire': { label: 'Rehire', permissions: ['workers.verify'] },
+  'workers/rehire-accounts': { label: 'Rehire accounts', permissions: ['workers.import'] },
+  'approvals/delegation': { label: 'Approval delegation', permissions: ['approvals.delegate.own'] },
+  'admin/delegations': { label: 'Delegation backup', permissions: ['approvals.delegate.manage'] },
 };
 
 export function hasPermissions(session: AppSession, required: readonly string[]) {
