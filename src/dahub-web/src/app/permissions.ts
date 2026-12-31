@@ -11,7 +11,8 @@ export interface AppSession {
 
 export const workflows = {
   requests: { label: 'Requests', permissions: ['requests.view.own'] },
-  onboarding: { label: 'Onboarding', permissions: ['requests.submit'] },
+  // Submitting records HR verification, so the wizard also needs workers.verify.
+  onboarding: { label: 'Onboarding', permissions: ['requests.submit', 'workers.verify'] },
   offboarding: { label: 'Offboarding', permissions: ['requests.submit'] },
   provisioning: { label: 'Provisioning', permissions: ['provisioning.execute'] },
   audit: { label: 'Audit', permissions: ['audit.search'] },

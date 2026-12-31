@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
 import { workflows } from '../permissions';
-import { WorkflowPlaceholder } from '../workflow-placeholder';
+import { OnboardingWizard } from './onboarding-wizard';
 
 export const onboardingRoutes: Routes = [
   {
     path: '',
     title: 'Onboarding | DaHub',
-    component: WorkflowPlaceholder,
+    component: OnboardingWizard,
     data: workflows.onboarding,
   },
 ];

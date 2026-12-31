@@ -6,8 +6,8 @@ test.describe.configure({ timeout: 60_000 });
 const roles = [
   {
     name: 'HR',
-    permissions: ['requests.submit', 'requests.view.own'],
-    links: ['Requests', 'Onboarding', 'Offboarding'],
+    permissions: ['requests.submit', 'requests.view.own', 'workers.verify'],
+    links: ['Requests', 'Onboarding', 'Offboarding', 'Worker verification', 'Rehire'],
   },
   {
     name: 'IT',
@@ -17,7 +17,7 @@ const roles = [
   {
     name: 'Manager',
     permissions: ['requests.submit', 'requests.view.own', 'approvals.action'],
-    links: ['Requests', 'Onboarding', 'Offboarding'],
+    links: ['Requests', 'Offboarding'],
   },
   { name: 'Executive', permissions: ['dashboard.view'], links: [] },
   {
@@ -29,6 +29,7 @@ const roles = [
       'audit.search',
       'users.manage',
       'templates.manage',
+      'workers.verify',
     ],
     links: [
       'Requests',
@@ -40,6 +41,8 @@ const roles = [
       'Organization seed data',
       'Reference data',
       'Access templates',
+      'Worker verification',
+      'Rehire',
     ],
   },
   { name: 'Compliance', permissions: ['audit.search', 'audit.export'], links: ['Audit'] },
@@ -182,6 +185,7 @@ test('the shared shell stays visible across feature routes and fits a desktop vi
           'audit.search',
           'users.manage',
           'templates.manage',
+          'workers.verify',
         ],
       },
     }),

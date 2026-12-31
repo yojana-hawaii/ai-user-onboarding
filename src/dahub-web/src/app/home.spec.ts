@@ -46,7 +46,11 @@ describe('Application shell', () => {
   });
 
   it.each([
-    ['HR', ['requests.submit', 'requests.view.own'], ['Requests', 'Onboarding', 'Offboarding']],
+    [
+      'HR',
+      ['requests.submit', 'requests.view.own', 'workers.verify'],
+      ['Requests', 'Onboarding', 'Offboarding', 'Worker verification', 'Rehire'],
+    ],
     [
       'IT',
       ['requests.view.own', 'provisioning.execute', 'audit.search'],
@@ -55,7 +59,7 @@ describe('Application shell', () => {
     [
       'Manager',
       ['requests.submit', 'requests.view.own', 'approvals.action'],
-      ['Requests', 'Onboarding', 'Offboarding'],
+      ['Requests', 'Offboarding'],
     ],
     ['Executive', ['dashboard.view'], []],
     [
@@ -67,6 +71,7 @@ describe('Application shell', () => {
         'audit.search',
         'users.manage',
         'templates.manage',
+        'workers.verify',
       ],
       [
         'Requests',
@@ -78,6 +83,8 @@ describe('Application shell', () => {
         'Organization seed data',
         'Reference data',
         'Access templates',
+        'Worker verification',
+        'Rehire',
       ],
     ],
     ['Compliance', ['audit.search', 'audit.export'], ['Audit']],

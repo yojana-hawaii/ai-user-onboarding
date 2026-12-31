@@ -183,7 +183,7 @@ describe('Permission routes', () => {
 
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/');
-    const permissions = ['requests.submit', 'audit.search', 'users.manage'];
+    const permissions = ['requests.submit', 'workers.verify', 'audit.search', 'users.manage'];
     await respondToSession(http, permissions);
     harness.detectChanges();
     replyToSignOutPreparation(http);
@@ -216,7 +216,7 @@ describe('Permission routes', () => {
     });
 
     const harness = await RouterTestingHarness.create();
-    const permissions = ['requests.submit', 'requests.view.own'];
+    const permissions = ['requests.submit', 'workers.verify', 'requests.view.own'];
     let navigation = harness.navigateByUrl('/requests');
     await respondToSession(http, permissions);
     await navigation;
