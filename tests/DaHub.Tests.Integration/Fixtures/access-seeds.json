@@ -27,7 +27,9 @@
     "retention.manage",
     "templates.manage",
     "templates.view",
-    "users.manage"
+    "users.manage",
+    "workers.import",
+    "workers.verify"
   ],
   "grants": [
     "Admin:approvals.action",
@@ -46,6 +48,8 @@
     "Admin:templates.manage",
     "Admin:templates.view",
     "Admin:users.manage",
+    "Admin:workers.import",
+    "Admin:workers.verify",
     "Compliance:audit.export",
     "Compliance:audit.search",
     "Executive:dashboard.view",
@@ -53,6 +57,7 @@
     "HR:requests.cancel",
     "HR:requests.submit",
     "HR:requests.view.own",
+    "HR:workers.verify",
     "IT:audit.export",
     "IT:audit.search",
     "IT:provisioning.execute",
@@ -64,6 +69,7 @@
     "IT:requests.view.own",
     "IT:retention.manage",
     "IT:templates.view",
+    "IT:workers.import",
     "Manager:approvals.action",
     "Manager:approvals.delegate.own",
     "Manager:requests.submit",

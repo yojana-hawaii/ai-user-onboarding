@@ -6,6 +6,14 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using DaHub.Infrastructure.Notifications;
 using DaHub.API.OrganizationSeeds;
+using DaHub.API.Lookups;
+using DaHub.API.AccessTemplates;
+using DaHub.API.Employees;
+using DaHub.API.Workers;
+using DaHub.Core.Directory;
+using DaHub.Infrastructure.Directory;
+using DaHub.API.Approvals;
+using DaHub.Infrastructure.Approvals;
 
 if (args.Contains("--worker", StringComparer.Ordinal))
 {
@@ -30,6 +38,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddNotificationQueue();
 builder.Services.AddScoped<SeedImporter>();
 builder.Services.AddScoped<EnrollmentService>();
+builder.Services.AddScoped<DelegationResolver>();
 builder.Services.AddDaHubAuthentication(builder.Configuration);
 builder.Services.AddDbContext<DaHubDbContext>(options =>
 {
@@ -41,6 +50,11 @@ builder.Services.AddDbContext<DaHubDbContext>(options =>
         sql => sql.MigrationsHistoryTable("__EFMigrationsHistory", DaHubDbContext.Schema));
 });
 builder.AddDependencyHealth();
+// WRK-02 directory reads for existing-worker import. Only the Development mock exists until live AD read is accepted.
+var directoryImport = builder.Configuration.GetSection("DirectoryImport").Get<DirectoryImportSettings>() ?? new();
+directoryImport.Validate(builder.Environment.IsDevelopment());
+if (directoryImport.Mode == "Mock")
+    builder.Services.AddSingleton<IDirectoryReader>(new MockDirectoryReader(directoryImport.MockSeed));
 
 var app = builder.Build();
 
@@ -75,6 +89,11 @@ app.Use(async (context, next) =>
 app.MapDaHubAuthentication();
 app.MapEnrollment();
 app.MapOrganizationSeeds();
+app.MapLookups();
+app.MapAccessTemplates();
+app.MapEmployees();
+app.MapWorkers();
+app.MapDelegations();
 app.MapFallback("{**path}", () => Results.NotFound()).AllowAnonymous();
 
 app.MapGet("/api/health/live", (HttpContext context) =>

@@ -10,6 +10,8 @@ internal static class SchemaSeeds
     {
         // Fixed values keep migrations deterministic. No user or user-role assignment is seeded.
         var createdAt = new DateTime(2026, 11, 7, 0, 0, 0, DateTimeKind.Utc);
+        // WBS 2.7 existing-worker import and HR verification.
+        var workersAt = new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc);
         modelBuilder.Entity<AppRole>().HasData(
             new AppRole { Id = 1, Name = "HR", Description = "Submit onboarding, offboarding, transfer, name change, and access requests", IsActive = true, CreatedAt = createdAt },
             new AppRole { Id = 2, Name = "IT", Description = "Execute provisioning tasks, retry failed steps, view all requests and full audit logs", IsActive = true, CreatedAt = createdAt },
@@ -37,7 +39,9 @@ internal static class SchemaSeeds
             new AppPermission { Id = 16, Name = "audit.search", Category = "Audit", Description = "Search and filter the audit log", IsActive = true, CreatedAt = createdAt },
             new AppPermission { Id = 17, Name = "audit.export", Category = "Audit", Description = "Export filtered audit log records to CSV or PDF", IsActive = true, CreatedAt = createdAt },
             new AppPermission { Id = 18, Name = "users.manage", Category = "Users", Description = "Create, edit, and deactivate app users and role assignments", IsActive = true, CreatedAt = createdAt },
-            new AppPermission { Id = 19, Name = "dashboard.view", Category = "Dashboard", Description = "View executive dashboards, metrics, and compliance reports", IsActive = true, CreatedAt = createdAt });
+            new AppPermission { Id = 19, Name = "dashboard.view", Category = "Dashboard", Description = "View executive dashboards, metrics, and compliance reports", IsActive = true, CreatedAt = createdAt },
+            new AppPermission { Id = 20, Name = "workers.import", Category = "Workers", Description = "Preview and import selected existing directory users without changing accounts or access", IsActive = true, CreatedAt = workersAt },
+            new AppPermission { Id = 21, Name = "workers.verify", Category = "Workers", Description = "Confirm imported worker identity, manager, type, dates and primary assignments", IsActive = true, CreatedAt = workersAt });
         modelBuilder.Entity<AppRolePermission>().HasData(
             new AppRolePermission { RoleId = 1, PermissionId = 1, GrantedAt = createdAt, GrantedBy = "system:seed" },
             new AppRolePermission { RoleId = 3, PermissionId = 1, GrantedAt = createdAt, GrantedBy = "system:seed" },
@@ -77,6 +81,10 @@ internal static class SchemaSeeds
             new AppRolePermission { RoleId = 5, PermissionId = 18, GrantedAt = createdAt, GrantedBy = "system:seed" },
             new AppRolePermission { RoleId = 4, PermissionId = 19, GrantedAt = createdAt, GrantedBy = "system:seed" },
             new AppRolePermission { RoleId = 5, PermissionId = 19, GrantedAt = createdAt, GrantedBy = "system:seed" },
-            new AppRolePermission { RoleId = 7, PermissionId = 10, GrantedAt = createdAt, GrantedBy = "system:seed" });
+            new AppRolePermission { RoleId = 7, PermissionId = 10, GrantedAt = createdAt, GrantedBy = "system:seed" },
+            new AppRolePermission { RoleId = 2, PermissionId = 20, GrantedAt = workersAt, GrantedBy = "system:seed" },
+            new AppRolePermission { RoleId = 5, PermissionId = 20, GrantedAt = workersAt, GrantedBy = "system:seed" },
+            new AppRolePermission { RoleId = 1, PermissionId = 21, GrantedAt = workersAt, GrantedBy = "system:seed" },
+            new AppRolePermission { RoleId = 5, PermissionId = 21, GrantedAt = workersAt, GrantedBy = "system:seed" });
     }
 }
