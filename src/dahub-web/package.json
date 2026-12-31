@@ -30,7 +30,7 @@
     "picomatch@>=4.0.0 <=4.0.7": "npm:@ryotsu/picomatch@4.0.7-a"
   },
   "devDependencies": {
-    "@angular/build": "22.3.1",
+    "@angular/build": "22.3.2",
     "@angular/cli": "22.3.2",
     "@angular/compiler-cli": "22.3.4",
     "jsdom": "31.3.0",
