@@ -30,17 +30,17 @@
     "picomatch@>=4.0.0 <=4.0.7": "npm:@ryotsu/picomatch@4.0.7-a"
   },
   "devDependencies": {
-    "@angular/build": "22.3.1",
-    "@angular/cli": "22.3.1",
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
     "@angular/compiler-cli": "22.3.4",
-    "jsdom": "31.2.0",
-    "prettier": "^3.10.2",
+    "jsdom": "31.3.0",
+    "prettier": "^3.10.3",
     "typescript": "~6.0.0",
     "vitest": "5.1.2",
     "@eslint/js": "10.0.1",
-    "eslint": "10.16.0",
-    "typescript-eslint": "8.76.0",
-    "angular-eslint": "22.8.0",
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.79.0",
+    "angular-eslint": "22.9.0",
     "@playwright/test": "1.66.1",
     "@vitest/coverage-v8": "5.1.2"
   }
