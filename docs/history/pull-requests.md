@@ -16,6 +16,33 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 - PR #156 was squash-merged to develop at f2c043d. The merge tree matched verified PR head 26f54f7. Both required checks passed on the PR and the resulting develop commit, including the two disposable SQL Server checks. The PR run passed 67 unit, 295 integration, 81 frontend and 78 browser tests. This verifies the Sprint 2 rehire API, history UI and history-preservation criteria for WBS 2.9.1–2.9.3 and completes the final Sprint 2 implementation package. [PR checks](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/52933066028) · [Develop checks](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/52933892126)
 
+### Dependabot lint updates — December 31, 2026
+
+All three updates passed Build, test and format and Security checks on the PR head before squash-merging to develop. #166 and #167 conflicted in the frontend manifests after each merge, so Dependabot rebased them and the checks were rerun. Both checks also passed on [develop at `a154add`](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53043889018).
+
+| PR | Update | Develop revision | Passing hosted checks |
+| --- | --- | --- | --- |
+| [#165](https://github.com/yojana-hawaii/ai-user-onboarding/pull/165) | angular-eslint 22.9.0 | `6b4c6cc` | [bba1ec2](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53038309299) |
+| [#166](https://github.com/yojana-hawaii/ai-user-onboarding/pull/166) | eslint 10.17.0 | `cc1ab2d` | [3dd3857](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53042512762) |
+| [#167](https://github.com/yojana-hawaii/ai-user-onboarding/pull/167) | typescript-eslint 8.79.0 | `a154add` | [e235cd2](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53043368444) |
+
+- [#168](https://github.com/yojana-hawaii/ai-user-onboarding/pull/168) (TypeScript 7.1.2) stays open. Its install fails because `@angular/build` 22.3.2 requires TypeScript `>=6.0 <6.1`.
+- Dependabot could not resolve the open moderate `minimatch` alert, which needs 11.0.25 or later. The lockfile resolves 11.0.12, the version set by the override in `src/dahub-web/package.json`.
+
+### Main promotions — December 12–31, 2026
+
+Each promotion is one squash-merged commit on `main` whose tree is identical to the listed develop commit. The promotion branch starts from current `main` because both protected branches require linear history and earlier squash promotions make a direct develop-to-main merge conflict. Both required checks passed on each PR and again on the resulting `main` push.
+
+| PR | Develop source | Main revision | Hosted checks |
+| --- | --- | --- | --- |
+| [#111](https://github.com/yojana-hawaii/ai-user-onboarding/pull/111) | `ec8aaa0` (Sprint 1) | `e74e4db` | [PR](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49038960164) · [Main](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49039436638) |
+| [#123](https://github.com/yojana-hawaii/ai-user-onboarding/pull/123) | `d1ec3ed` (PR #122 dependency updates) | `f23d4c3` | [PR](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49049258217) · [Main](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/49049658875) |
+| [#169](https://github.com/yojana-hawaii/ai-user-onboarding/pull/169) | `bc16fdc` (Sprint 2 and dependency updates through #162) | `d19d26d` | [PR](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53038659644) · [Main](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53039392295) |
+
+- The local security gate for #169 passed on December 31 with its commands run in parallel: no source or history leaks, no NuGet advisories, 10 moderate npm findings and no high or critical findings. `verify.ps1` was not rerun locally because the tree matched verified develop. Hosted checks covered it.
+- The [scheduled run on December 29](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/52422677206) failed the security check on `main` at `f23d4c3` because of new HIGH `domutils` advisories. Develop already had the fix from #154, and #169 brought it to `main`.
+- #169 does not include WBS 3.1 (#164). It deployed nothing and applied no migration. Apply `WorkerImportPermissions` when deploying this revision. Live directory access, native Safari, multi-instance sessions and Windows Server 2022 deployment acceptance remain open.
+
 ### Angular 22.3.4 package alignment — December 22, 2026
 
 - Consolidates Dependabot [#146](https://github.com/yojana-hawaii/ai-user-onboarding/pull/146), [#148](https://github.com/yojana-hawaii/ai-user-onboarding/pull/148) and [#149](https://github.com/yojana-hawaii/ai-user-onboarding/pull/149). The individual branches failed npm peer resolution. The six pinned Angular framework and compiler packages move together from 22.3.3 to 22.3.4. Angular CLI and build remain at 22.3.1.
