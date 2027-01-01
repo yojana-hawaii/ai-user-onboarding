@@ -13,6 +13,7 @@ using DaHub.API.Workers;
 using DaHub.Core.Directory;
 using DaHub.Infrastructure.Directory;
 using DaHub.API.Approvals;
+using DaHub.API.Onboarding;
 using DaHub.Infrastructure.Approvals;
 
 if (args.Contains("--worker", StringComparer.Ordinal))
@@ -55,6 +56,9 @@ var directoryImport = builder.Configuration.GetSection("DirectoryImport").Get<Di
 directoryImport.Validate(builder.Environment.IsDevelopment());
 if (directoryImport.Mode == "Mock")
     builder.Services.AddSingleton<IDirectoryReader>(new MockDirectoryReader(directoryImport.MockSeed));
+var onboarding = builder.Configuration.GetSection("Onboarding").Get<OnboardingSettings>() ?? new();
+onboarding.Validate();
+builder.Services.AddSingleton(onboarding);
 
 var app = builder.Build();
 
@@ -94,6 +98,7 @@ app.MapAccessTemplates();
 app.MapEmployees();
 app.MapWorkers();
 app.MapDelegations();
+app.MapOnboarding();
 app.MapFallback("{**path}", () => Results.NotFound()).AllowAnonymous();
 
 app.MapGet("/api/health/live", (HttpContext context) =>
