@@ -64,6 +64,23 @@ that have been removed or replaced fail without sending. Each alert body contain
 only the job ID, attempt number and a prompt to review stored evidence. Notification
 job failures emit critical events and do not enqueue further alerts.
 
+## Approval fallback alerts
+
+`Notifications:ApprovalFallback:HR:{Email|Teams|Slack}` and
+`Notifications:ApprovalFallback:IT:{Email|Teams|Slack}` name the HR and IT
+destinations for approvals that nobody can decide and for rejection after execution
+(WBS 3.2). Email values must be exact addresses; Teams and Slack values are
+destination aliases. Other audiences or channels fail startup. With Live delivery,
+each destination must also appear in that transport's approved recipients or
+destinations, as worker failure alerts must. With no destinations, the event is
+audited only and the API and worker log a startup warning.
+
+Approver notices (`ApprovalRequested`, `ApprovalReminder`) are Email to the assigned
+approver's contact address. Live SMTP sends only to approved recipients, so approver
+addresses must be added there before live use. Notice bodies name only the request
+type, ID and revision, and tell the reader to sign in. They never carry an approval
+link, token or worker details.
+
 ## Evidence and failure semantics
 
 NotificationLog is written as Failed/ReconciliationRequired **before** network I/O.

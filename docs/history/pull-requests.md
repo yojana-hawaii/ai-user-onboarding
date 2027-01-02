@@ -4,6 +4,37 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Approval routing, decisions and escalation — January 1, 2027
+
+- WBS 3.2 (ONB-04, ONB-05, APR-01, APR-02) branches from develop `5ab32d0`, after PR #164 merged, on `feature/3.2-approval-escalation`. There is no schema change or migration.
+- Draft [PR #171](https://github.com/yojana-hawaii/ai-user-onboarding/pull/171) targets develop from verified commit `3f64cf7`. Hosted checks, review and merge are pending.
+- [CI on 808effb](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53255351820) passed build, test and format. The SQL approval fixture received HTTP 503 at submission because the synthetic email domain was supplied after startup binding. The fixture now sets the domain on the host before startup, as in the onboarding SQL test. The HTTP 201 assertion and production code are unchanged.
+- User decisions on January 1:
+  - A level with no eligible approver alerts HR and IT and stays pending; levels are never skipped.
+  - HR/IT alerts use the new `Notifications:ApprovalFallback` section.
+  - Approval turns the requested end time into the period's approved end.
+  - Work started after PR #164 merged.
+- Onboarding submission routes revision 1 in its transaction through the shared `ApprovalRouter`, to the dated delegate in force or else the manager's eligible app user. Deadlines are 48/72 hours ordinary and 4/8 urgent. The same save queues the reminder and escalation jobs and an approver notice.
+- `/api/approvals` (`approvals.action`) lists and decides only current-revision levels the caller may decide now, re-resolved through `DelegationResolver`. It records the actual decider. Rejection after execution opens manual resolution and alerts HR and IT.
+- The worker registers the `ApprovalReminder` and `ApprovalEscalation` handlers. They remind once per level and escalate along the original manager's line, with fresh deadlines. At the top of the organization or on a loop, the last level stays decidable and HR and IT are alerted. The Angular page is `/approvals`.
+- Integration tests (20) cover:
+  - routing, delegate assignment, and urgent and ordinary deadlines;
+  - decisions by manager and delegate, and refusal of IT, HR, another manager, a revoked or expired delegate and the subject;
+  - stale revision, superseded and already decided levels, comment validation and the antiforgery proof;
+  - the approved end time, and rejection before and after execution;
+  - no-manager and no-approver fallback, with and without destinations;
+  - reminder once to the current delegate without moving deadlines, and reminder fallback;
+  - escalation along the manager's line rather than the delegate's, the top of the organization and a looping line;
+  - stale and malformed jobs, and fallback configuration validation.
+- New disposable SQL assertions cover routing under the runtime login, concurrent double decisions, and a decision racing an escalation. They were not run locally because `DAHUB_TEST_SQL_CONNECTION_FILE` is not set, so hosted CI must confirm them.
+- Existing tests changed where behavior changed: the onboarding audit list now includes the fallback event, the worker host registers three handlers, and the Manager links include Approvals. Component tests (7) and the three-engine E2E cover the approvals page.
+- Local results: the isolated `verify.ps1` steps passed: 67 unit, 344 integration (2 SQL-only skipped), 94 frontend and 90 Chromium, Firefox and WebKit tests, with offline EF checks, builds, analyzers, lint and formatting. The profile-dependent User Secrets test passed separately. Merged line coverage: API 96.82%, Core 100%, Infrastructure 88.57%. Frontend coverage: statements 94.73%, branches 95.85%, functions 83.37%, lines 97.35%. `verify-security.ps1` exited 0 with 10 moderate npm findings, none high or critical.
+- Not included:
+  - live delivery to approvers and HR/IT (notices are Mock by default);
+  - urgent execution and recording manual resolution (WBS 3.7);
+  - material-change revisions (WBS 3.6);
+  - expiry jobs for the approved end time (Sprint 4).
+
 ### New-hire onboarding wizard — December 31, 2026
 
 - Review preparation after the fixture correction passed the local security gate (10 moderate npm findings, none high or critical). Verification ran in stages after npm certificate retries, with Node using the Windows trust store. Passed 67 unit, 324 integration including the separate profile test, 87 frontend and 84 Chromium, Firefox and WebKit tests, coverage thresholds, offline EF checks, builds, lint and formatting. The local SQL checks below remain separate.

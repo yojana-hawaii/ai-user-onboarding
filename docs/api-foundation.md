@@ -31,7 +31,7 @@ A profile needs at least one active department, location and job title, each wit
 
 The server generates the username with the [username rules](#employee-records) and skips any candidate already used by an app username or email address. The email is `{username}@{Onboarding__EmailDomain}`. Without that setting, submission returns HTTP 503 `urn:dahub:onboarding:email-domain-unconfigured`. Both values are suggestions: provisioning must recheck the app and directory and present the final username to IT before it creates the account.
 
-One serializable transaction creates the employee, the assignments, an employment period and the `Onboarding` request. The employee starts `PendingOnboard` and is HR-verified by the submitter, with `VerifiedByUPN` set to `AppUser:{id}` and `VerifiedAt`. The request starts `Submitted` at revision 1, with approval `Pending`, execution `NotStarted` and resolution `None`. `EHRRequired` comes from the match. The same transaction writes immutable `RequestRevisions` revision 1 (change reason `Submitted`) and stores the identical snapshot as the `Requests.SnapshotJson` cache. The snapshot holds the worker details, the named assignments, the resolved access, and each matched template's exact contents and version (TPL-03). Later template edits leave it unchanged. `RequestAccessTemplates` records each matched template with its MatchedOn reason. A requested end time stays in the snapshot only. `EmploymentPeriods.EndAt` and `ApprovedEndAt` and the employee's `EndDate` stay empty until the manager approves the request (Sprint 3 approval routing). `WorkerVerified` and `OnboardingSubmitted` audit events hold identifiers only. If concurrent submissions collide, the one that loses returns HTTP 409 `urn:dahub:onboarding:concurrent-change` and stores nothing. Material access changes, new revisions and IT customization belong to WBS 3.6 and 3.3.
+One serializable transaction creates the employee, the assignments, an employment period and the `Onboarding` request. The employee starts `PendingOnboard` and is HR-verified by the submitter, with `VerifiedByUPN` set to `AppUser:{id}` and `VerifiedAt`. The request starts `Submitted` at revision 1, with approval `Pending`, execution `NotStarted` and resolution `None`. `EHRRequired` comes from the match. The same transaction writes immutable `RequestRevisions` revision 1 (change reason `Submitted`) and stores the identical snapshot as the `Requests.SnapshotJson` cache. The snapshot holds the worker details, the named assignments, the resolved access, and each matched template's exact contents and version (TPL-03). Later template edits leave it unchanged. `RequestAccessTemplates` records each matched template with its MatchedOn reason. A requested end time stays in the snapshot only. `EmploymentPeriods.EndAt` and `ApprovedEndAt` and the employee's `EndDate` stay empty until the current revision is [approved](#approval-routing-and-decisions). The same transaction routes revision 1 to the manager or alerts HR and IT. `WorkerVerified` and `OnboardingSubmitted` audit events hold identifiers only. If concurrent submissions collide, the one that loses returns HTTP 409 `urn:dahub:onboarding:concurrent-change` and stores nothing. Material access changes, new revisions and IT customization belong to WBS 3.6 and 3.3.
 
 The Angular wizard is at `/onboarding`. Step 1 previews the username as names are typed and searches active employees for the manager. Step 2 reloads active catalogs whenever it opens and drops any selection that is no longer offered. Step 3 shows each matched template with its MatchedOn reason and groups, or an empty state, before submission.
 
@@ -142,9 +142,54 @@ The Angular pages are `/workers/rehire` for HR and `/workers/rehire-accounts` fo
 
 Times are UTC instants and must include an offset. Windows are half-open: a delegation applies from `startsAt` until just before `endsAt`, so one may end exactly when the next starts. The end must follow both the start and the current time. The start cannot be more than five minutes in the past. Assignment rejects ineligible delegates, delegation to the manager's own app user, and any overlap with another unrevoked delegation for that manager (HTTP 409 `urn:dahub:delegation:overlap`). Authorization and overlap checks run within the serializable assignment transaction, so concurrent assignments store at most one. The loser gets HTTP 409 `urn:dahub:delegation:concurrent-change`. Saved delegations are never edited: to change dates, revoke and assign again. Revocation keeps the row as history with `RevokedAt` and `RevokedByUPN`. A second revocation returns HTTP 409 `urn:dahub:delegation:revoked`, and an ended delegation returns HTTP 409 `urn:dahub:delegation:expired`. Assignment records `AssignedByUPN` as `AppUser:{id}`. Assignment and revocation write `ApprovalDelegateAssigned` and `ApprovalDelegateRevoked` audit events with the delegation, manager and delegate IDs. Assignment events also record the validity window.
 
-`DelegationResolver` answers who may decide an approval routed to a manager at a given instant. It reads only. The manager decides as `Manager`. A delegate decides as `Delegate`, with the delegation ID, only while the delegation is unrevoked and its window contains the instant. Eligibility is re-read at decision time, so a delegate who is deactivated or loses `approvals.action` can no longer decide. The request subject can never decide their own request, as manager or delegate. Routing deadlines and the original manager's escalation chain belong to the approval row, and delegation never changes them. Sprint 3 approval handling wires the resolver into routing and decisions, and records the actual decider.
+`DelegationResolver` answers who may decide an approval routed to a manager at a given instant. It reads only. The manager decides as `Manager`. A delegate decides as `Delegate`, with the delegation ID, only while the delegation is unrevoked and its window contains the instant. Eligibility is re-read at decision time, so a delegate who is deactivated or loses `approvals.action` can no longer decide. The request subject can never decide their own request, as manager or delegate. Routing deadlines and the original manager's escalation chain belong to the approval row, and delegation never changes them. [Approval routing and decisions](#approval-routing-and-decisions) use the resolver and record the actual decider.
 
 The Angular pages are `/approvals/delegation` for a manager's own delegations and `/admin/delegations` for HR and Admin backups. Both show and accept times in Honolulu time (UTC−10, no daylight saving time).
+
+## Approval routing and decisions
+
+WBS 3.2 implements ONB-04 and ONB-05 routing, decisions, reminders and escalation for the current request revision, with APR-01 delegation. There is no schema change. `ApprovalRouter` is shared by the API and the worker, and callers run it inside their serializable transaction.
+
+**Routing.** Onboarding submission routes revision 1 in its own transaction. Each level is one `RequestApprovals` row for one revision, with:
+
+- `OriginalManagerEmployeeId`: the manager at that level.
+- The assigned approver (`ApproverUserId` and role): that manager's eligible dated delegate in force at routing time (`Delegate`, with `DelegationId`), or else the manager's own active app user with `approvals.action` (`Manager`).
+- `RoutedAt`, `ReminderAt` and `ExpiresAt`: ordinary requests remind at 48 and escalate at 72 elapsed hours; `IsUrgent` requests use 4 and 8.
+- `ApproverUPN`: a contact snapshot only. It is the linked employee's email, or an email-form UPN, or `AppUser:{id}` when neither exists.
+
+The same save queues `ApprovalReminder` and `ApprovalEscalation` jobs at those deadlines. Their payload holds only `{ approvalId, requestId, revision }`. It also queues an `ApprovalRequested` email when a contact address exists, and writes an `ApprovalRouted` audit event. Notices name the request and revision and carry no approval link or token. An approver decides only after signing in.
+
+**When nobody can approve.** HR and IT are notified instead of assigning a level when any of these hold:
+
+- the worker has no manager;
+- the manager is not `Active`, or is the request subject;
+- neither a valid delegate nor the manager's own app user can approve;
+- the reporting line reaches its top, loops back to an earlier manager, or exceeds 20 levels.
+
+Levels are never skipped and nothing is approved. The `ApprovalTopOfOrgReached` audit event records the reason (`no-manager`, `no-approver` or `top-of-org`). Notices go to the [approval fallback destinations](notifications.md#approval-fallback-alerts). With none configured, the event is audited only and both the API and the worker log a startup warning.
+
+**Reminders and escalation.** The worker runs both jobs in a serializable transaction. A job acts only while its row is undecided, unsuperseded and for the request's current revision; otherwise it ends `Cancelled` with `StaleExecution`. Malformed or mismatched payloads fail with `PermanentFailure`.
+
+- A reminder is sent once per level, to whoever can decide at that moment: the current valid delegate, else the manager. If nobody can, HR and IT are alerted instead. It increments `RemindersSent` and writes `ApprovalReminderSent`. Deadlines do not move when a delegation changes.
+- Escalation reads the original manager's own `ManagerId`, never the delegate's. It supersedes the level, routes the next manager with `EscalationLevel + 1`, `DelegatedFromId` set to the prior row and fresh deadlines, and writes `ApprovalEscalated`. At the top of the organization the current level stays decidable and HR and IT are alerted.
+- A deadlock with a concurrent decision rolls back and retries.
+
+**API.** `/api/approvals` requires `approvals.action` (seeded for Manager and Admin), and every endpoint response uses `Cache-Control: no-store`.
+
+| Request | Behavior |
+| --- | --- |
+| `GET` | Up to 100 pending approvals the caller may decide now. Each includes routing times, `actingAs` (`Manager` or `Delegate`) and the revision's immutable snapshot. |
+| `POST /{id}/decision` | Records `{ decision: "Approved" or "Rejected", comments }` with the `X-XSRF-TOKEN` antiforgery proof. Comments are optional, trimmed, at most 1000 characters, and may contain line breaks but no other control characters. |
+
+A decision re-reads authority through `DelegationResolver` at that moment. The caller must be the original manager for that level, or that manager's unrevoked, unexpired delegate. The request subject is always refused. Other callers get HTTP 403, and a missing approval gets HTTP 404. An already decided, superseded or older-revision row returns HTTP 409 `urn:dahub:approval:decided`, `superseded` or `stale-revision`. A concurrent loser gets HTTP 409 `urn:dahub:approval:concurrent-change`.
+
+The decision stores `ActedByUserId`, `ActedByUPN` (`AppUser:{id}`), `DecidedAt` and the comment, and updates the request's `ApprovalStatus`. The `RequestApproved` and `RequestRejected` audit events record the capacity and delegation used.
+
+- **Approval** sets the request to `Approved`. If the revision requested an end time, approval also sets the period's `EndAt` and `ApprovedEndAt` to it, with `EndApprovedByUPN` and `EndApprovedAt`. Sprint 4 schedules expiry jobs.
+- **Rejection** before execution sets the request to `Rejected`.
+- **Rejection after execution** began sets the request to `NeedsResolution` with resolution `Required`, alerts HR and IT, and writes `PostExecutionRejected`. Nothing is undone automatically.
+
+The Angular page `/approvals` lists each pending revision with its worker details, primary assignments, templates, groups, license, EHR flag and routing. It offers Approve and Reject with an optional comment. After a conflict or refusal it reloads the list.
 
 ## Operational logging
 
@@ -180,6 +225,7 @@ Standard ASP.NET configuration loads Development user secrets for ID `dahub-api-
 | `DirectoryHealth__Mode`, `DirectoryHealth__AdHost`, `DirectoryHealth__AdPort`, `DirectoryHealth__EntraTenantId` | Read-only directory probes described above |
 | `DirectoryImport__Mode`, `DirectoryImport__MockSeed` | Existing-worker import directory reader; `Unconfigured` outside Development |
 | `Onboarding__EmailDomain` | DNS domain for suggested new-hire email addresses; startup rejects an invalid value and submission returns HTTP 503 without one |
+| `Notifications__ApprovalFallback__{HR\|IT}__{Email\|Teams\|Slack}` | HR and IT destinations for approvals nobody can decide and for rejection after execution; see [notifications](notifications.md#approval-fallback-alerts) |
 | `Kestrel__Certificates__Default__Path`, `Kestrel__Certificates__Default__KeyPath` | Provisioned TLS certificate and private-key paths |
 | `Https__Port` | Redirect destination port; 443 by default, 5081 for local API Compose |
 

@@ -59,7 +59,7 @@ describe('Application shell', () => {
     [
       'Manager',
       ['requests.submit', 'requests.view.own', 'approvals.action'],
-      ['Requests', 'Offboarding'],
+      ['Requests', 'Offboarding', 'Approvals'],
     ],
     ['Executive', ['dashboard.view'], []],
     [
