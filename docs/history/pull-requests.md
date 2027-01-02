@@ -8,6 +8,7 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 - WBS 3.2 (ONB-04, ONB-05, APR-01, APR-02) branches from develop `5ab32d0`, after PR #164 merged, on `feature/3.2-approval-escalation`. There is no schema change or migration.
 - Draft [PR #171](https://github.com/yojana-hawaii/ai-user-onboarding/pull/171) targets develop from verified commit `3f64cf7`. Hosted checks, review and merge are pending.
+- [CI on 808effb](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53255351820) passed build, test and format. The SQL approval fixture received HTTP 503 at submission because the synthetic email domain was supplied after startup binding. The fixture now sets the domain on the host before startup, as in the onboarding SQL test. The HTTP 201 assertion and production code are unchanged.
 - User decisions on January 1:
   - A level with no eligible approver alerts HR and IT and stays pending; levels are never skipped.
   - HR/IT alerts use the new `Notifications:ApprovalFallback` section.

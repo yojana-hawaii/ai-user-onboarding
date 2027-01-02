@@ -59,12 +59,13 @@ internal static class ApprovalSqlAssertions
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            // Program binds onboarding settings before the application configuration callback runs.
+            builder.UseSetting("Onboarding:EmailDomain", "example.test");
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:DaHub"] = runtimeConnection,
                     ["Database:ConnectionStringFile"] = "",
-                    ["Onboarding:EmailDomain"] = "example.test",
                     ["Notifications:ApprovalFallback:HR:Email"] = "hr-alerts@example.test"
                 }));
             builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, OrganizationSeedTests.Login>());
