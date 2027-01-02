@@ -1,0 +1,3 @@
+Name,Description,Department,Location,JobTitle,Specialty,M365LicenseSku,EHRAccessRequired,IsActive,Groups
+Example department staff,Synthetic example; blank criteria match any value,Example department,,,,example-sku,false,true,"[{""groupType"":""AD_Security"",""groupName"":""Example department group"",""groupIdentifier"":""CN=Department,OU=Groups,DC=example,DC=test"",""isRequired"":true}]"
+Example clinical staff,Synthetic example,Example second department,EXAMPLE-2,Example clinical job,Example second specialty,example-sku,true,true,[]

@@ -116,7 +116,9 @@ export class OrganizationSeeds {
     this.token.set('');
     this.message.set(
       error.status === 400
-        ? 'Package validation failed. Check the schema, catalog keys and references.'
+        ? error.error?.type === 'urn:dahub:seed:invalid'
+          ? `Package validation failed. ${error.error.detail}`
+          : 'Package validation failed. Check the schema, catalog keys and references.'
         : error.status === 409 && error.error?.type === 'urn:dahub:template:duplicate-criteria'
           ? `${error.error.detail} Change the package criteria or deactivate the conflicting template.`
           : error.status === 409

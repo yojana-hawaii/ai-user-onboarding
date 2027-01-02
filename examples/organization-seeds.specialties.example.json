@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "specialties": [
+    { "name": "Example specialty", "description": "Synthetic example only" },
+    { "name": "Example second specialty" }
+  ]
+}

@@ -209,6 +209,58 @@ public sealed class OrganizationSeedTests
         Assert.Equal(HttpStatusCode.BadRequest, ambiguous.StatusCode);
     }
 
+    [Theory]
+    [InlineData("department", "Synthetic department")]
+    [InlineData("location", "SYNTHETIC")]
+    [InlineData("jobTitle", "Synthetic title")]
+    [InlineData("specialty", "Synthetic specialty")]
+    public async Task MissingAndInactiveReferencesNameTheTemplateAndField(string field, string key)
+    {
+        using var fixture = new Fixture();
+        await fixture.SignIn();
+        fixture.Change(database =>
+        {
+            database.Departments.Add(new Department { Name = "Retired", OUPath = "OU=Example,DC=example,DC=test", IsActive = false });
+            database.Locations.Add(new Location { SiteCode = "Retired", Name = "Retired", IsActive = false });
+            database.JobTitles.Add(new JobTitle { Title = "Retired", IsActive = false });
+            database.Specialties.Add(new Specialty { Name = "Retired", IsActive = false });
+        });
+        foreach (var reference in new[] { "private-marker", "Retired" })
+        {
+            var package = Package.Replace($"\"{field}\":\"{key}\"", $"\"{field}\":\"{reference}\"", StringComparison.Ordinal)
+                .Replace("\"templates\":[", "\"templates\":[{\"name\":\"Valid\",\"m365LicenseSku\":\"example-sku\"},", StringComparison.Ordinal);
+            using var response = await fixture.Post("preview", package);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("urn:dahub:seed:invalid", problem.GetProperty("type").GetString());
+            Assert.Equal($"templates[1]: {field} references a missing or inactive catalog key.", problem.GetProperty("detail").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task SampleFilesImportInTheDocumentedOrder()
+    {
+        static string Sample(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Examples", name));
+        using var fixture = new AccessTemplateTests.Fixture(lookups: false);
+        await fixture.SignIn();
+        using var scope = fixture.Factory.Services.CreateScope();
+        var importer = scope.ServiceProvider.GetRequiredService<SeedImporter>();
+        foreach (var catalog in new[] { "locations", "departments", "job-titles", "specialties", "templates" })
+        {
+            var package = SeedPackage.Parse(Sample($"organization-seeds.{catalog}.example.json"));
+            var preview = await importer.PreviewAsync(package, 1, default);
+            Assert.Equal(new SeedSummary(2, 0), preview.Summary);
+            await importer.ApplyAsync(package, preview.PreviewToken, 1, () => Task.FromResult(true), default);
+        }
+        // The combined sample repeats the first row of each catalog, so loading it afterwards adds nothing.
+        var combined = await importer.PreviewAsync(SeedPackage.Parse(Sample("organization-seeds.example.json")), 1, default);
+        Assert.Equal(new SeedSummary(0, 5), combined.Summary);
+
+        var result = await fixture.Import(Sample("access-templates.example.csv"));
+        Assert.Empty(result.GetProperty("rejected").EnumerateArray());
+        Assert.Equal(2, result.GetProperty("imported").GetArrayLength());
+    }
+
     [Fact]
     public async Task ReceiptIsBoundToActorAndExpiry()
     {

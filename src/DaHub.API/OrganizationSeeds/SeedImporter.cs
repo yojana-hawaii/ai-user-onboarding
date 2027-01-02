@@ -156,10 +156,13 @@ public sealed class SeedImporter(DaHubDbContext database, IDataProtectionProvide
         var locations = References(state.Locations.Where(x => x.IsActive).Select(x => (x.Id, x.SiteCode)), package.Locations.Select(x => x.SiteCode));
         var titles = References(state.JobTitles.Where(x => x.IsActive).Select(x => (x.Id, x.Title)), package.JobTitles.Select(x => x.Title));
         var specialties = References(state.Specialties.Where(x => x.IsActive).Select(x => (x.Id, x.Name)), package.Specialties.Select(x => x.Name));
-        foreach (var item in package.Templates)
+        for (var index = 0; index < package.Templates.Length; index++)
         {
-            Resolve(departments, item.Department); Resolve(locations, item.Location);
-            Resolve(titles, item.JobTitle); Resolve(specialties, item.Specialty);
+            var item = package.Templates[index];
+            CheckReference(departments, item.Department, index, "department");
+            CheckReference(locations, item.Location, index, "location");
+            CheckReference(titles, item.JobTitle, index, "jobTitle");
+            CheckReference(specialties, item.Specialty, index, "specialty");
         }
         Compare("templates", package.Templates, state.Templates, x => x.Name, x => x.Name, (seed, row) =>
             row.IsActive && seed.Name == row.Name && seed.Description == row.Description
@@ -218,8 +221,14 @@ public sealed class SeedImporter(DaHubDbContext database, IDataProtectionProvide
         return result;
     }
 
-    private static int? Resolve(Dictionary<string, int> references, string? key) => key is null ? null
-        : references.TryGetValue(key, out var id) ? id : throw new SeedValidationException("Template references a missing catalog key.");
+    // Name the row and field only; the uploaded key is never echoed.
+    private static void CheckReference(Dictionary<string, int> references, string? key, int index, string field)
+    {
+        if (key is not null && !references.ContainsKey(key))
+            throw new SeedValidationException($"templates[{index}]: {field} references a missing or inactive catalog key.");
+    }
+
+    private static int? Resolve(Dictionary<string, int> references, string? key) => key is null ? null : references[key];
 
     private static string Groups(IEnumerable<SeedGroup> groups) => JsonSerializer.Serialize(groups
         .OrderBy(x => x.GroupType, StringComparer.Ordinal).ThenBy(x => x.GroupIdentifier, StringComparer.Ordinal));

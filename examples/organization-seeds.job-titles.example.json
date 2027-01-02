@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "jobTitles": [
+    { "title": "Example job", "ehrAccessDefault": false },
+    { "title": "Example clinical job", "ehrAccessDefault": true }
+  ]
+}

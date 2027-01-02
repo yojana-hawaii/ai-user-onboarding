@@ -4,6 +4,13 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Organization seed import errors and samples — January 1, 2027
+
+- ORG-01 follow-up on `feature/seed-import-fixes`, branched from develop `5ab32d0`. There is no schema change or migration. Package validation errors now carry type `urn:dahub:seed:invalid`, and the upload page shows their safe indexed message. Template reference errors name the row and field without echoing the key. A timeout waiting for the shared access-template lock returns HTTP 409 instead of 500.
+- Added synthetic samples for each seed catalog and for the access-template CSV. An integration test loads them in the documented order and confirms that the combined package then adds nothing.
+- Local results, with the `verify.ps1` and `verify-security.ps1` commands run in parallel parts: 67 unit, 330 integration (including the User Secrets test run separately against the normal profile), 88 frontend and 84 Chromium, Firefox and WebKit tests. Line coverage: API 97.06%, Core 100%, Infrastructure 87.19%, frontend 97.5%. Builds, offline EF checks, lint and formatting passed. Secret scans and the NuGet audit were clean. npm reported 10 moderate findings, none high or critical.
+- The two SQL-only tests were skipped locally. The new lock-timeout assertion is in the disposable SQL suite, so hosted CI must confirm it. Nothing was deployed.
+
 ### New-hire onboarding wizard — December 31, 2026
 
 - Review preparation after the fixture correction passed the local security gate (10 moderate npm findings, none high or critical). Verification ran in stages after npm certificate retries, with Node using the Windows trust store. Passed 67 unit, 324 integration including the separate profile test, 87 frontend and 84 Chromium, Firefox and WebKit tests, coverage thresholds, offline EF checks, builds, lint and formatting. The local SQL checks below remain separate.
