@@ -7,6 +7,7 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 ### Approval routing, decisions and escalation — January 1, 2027
 
 - WBS 3.2 (ONB-04, ONB-05, APR-01, APR-02) branches from develop `5ab32d0`, after PR #164 merged, on `feature/3.2-approval-escalation`. There is no schema change or migration.
+- Draft [PR #171](https://github.com/yojana-hawaii/ai-user-onboarding/pull/171) targets develop from verified commit `3f64cf7`. Hosted checks, review and merge are pending.
 - User decisions on January 1:
   - A level with no eligible approver alerts HR and IT and stays pending; levels are never skipped.
   - HR/IT alerts use the new `Notifications:ApprovalFallback` section.
