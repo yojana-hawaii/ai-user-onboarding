@@ -17,7 +17,7 @@ const roles = [
   {
     name: 'Manager',
     permissions: ['requests.submit', 'requests.view.own', 'approvals.action'],
-    links: ['Requests', 'Offboarding'],
+    links: ['Requests', 'Offboarding', 'Approvals'],
   },
   { name: 'Executive', permissions: ['dashboard.view'], links: [] },
   {

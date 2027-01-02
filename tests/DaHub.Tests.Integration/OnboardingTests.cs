@@ -326,7 +326,8 @@ public sealed class OnboardingTests
                 db.RequestAccessTemplates.Where(x => x.RequestId == requestId).OrderBy(x => x.TemplateId).Select(x => ValueTuple.Create(x.TemplateId, x.MatchedOn)));
 
             var audits = db.AuditLog.Where(x => x.ActionType != "Login").OrderBy(x => x.Id).ToArray();
-            Assert.Equal(["WorkerVerified", "OnboardingSubmitted"], audits.Select(x => x.ActionType));
+            // The synthetic manager has no app user, so routing alerts HR and IT instead (WBS 3.2).
+            Assert.Equal(["WorkerVerified", "OnboardingSubmitted", "ApprovalTopOfOrgReached"], audits.Select(x => x.ActionType));
             Assert.All(audits, x => Assert.Equal((1, "AppUser:1"), (x.ActorUserId!.Value, x.ActorUPN)));
             Assert.Contains($"\"RequestId\":{requestId}", audits[1].NewValueJson, StringComparison.Ordinal);
             // Audit rows carry identifiers only.

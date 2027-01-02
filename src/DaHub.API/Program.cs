@@ -40,6 +40,7 @@ builder.Services.AddNotificationQueue();
 builder.Services.AddScoped<SeedImporter>();
 builder.Services.AddScoped<EnrollmentService>();
 builder.Services.AddScoped<DelegationResolver>();
+builder.Services.AddApprovalRouting(builder.Configuration);
 builder.Services.AddDaHubAuthentication(builder.Configuration);
 builder.Services.AddDbContext<DaHubDbContext>(options =>
 {
@@ -63,6 +64,8 @@ builder.Services.AddSingleton(onboarding);
 var app = builder.Build();
 
 app.UseApiFoundation();
+if (app.Services.GetRequiredService<ApprovalFallback>().Destinations.Count == 0)
+    app.Logger.LogWarning("Notifications:ApprovalFallback has no HR or IT destinations; unroutable approvals are audited only");
 
 if (app.Environment.IsDevelopment())
 {
@@ -99,6 +102,7 @@ app.MapEmployees();
 app.MapWorkers();
 app.MapDelegations();
 app.MapOnboarding();
+app.MapApprovals();
 app.MapFallback("{**path}", () => Results.NotFound()).AllowAnonymous();
 
 app.MapGet("/api/health/live", (HttpContext context) =>

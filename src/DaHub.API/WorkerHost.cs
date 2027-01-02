@@ -1,4 +1,5 @@
 using DaHub.Core.Jobs;
+using DaHub.Infrastructure.Approvals;
 using DaHub.Infrastructure.Jobs;
 using DaHub.Infrastructure.Persistence;
 using DaHub.Infrastructure.Notifications;
@@ -27,8 +28,13 @@ public static class WorkerHost
         });
         builder.Services.AddScoped<IJobStore, SqlJobStore>();
         builder.Services.AddNotificationDelivery(builder.Configuration);
+        builder.Services.AddApprovalJobs(builder.Configuration);
         builder.Services.AddHostedService<JobWorker>();
-        return builder.Build();
+        var host = builder.Build();
+        if (host.Services.GetRequiredService<ApprovalFallback>().Destinations.Count == 0)
+            host.Services.GetRequiredService<ILogger<JobWorker>>()
+                .LogWarning("Notifications:ApprovalFallback has no HR or IT destinations; unroutable approvals are audited only");
+        return host;
     }
 }
 

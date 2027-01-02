@@ -104,7 +104,8 @@ public sealed class JobWorkerTests
         Assert.Single(host.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>());
         using var scope = host.Services.CreateScope();
         Assert.IsType<SqlJobStore>(scope.ServiceProvider.GetRequiredService<IJobStore>());
-        Assert.IsType<DaHub.Infrastructure.Notifications.NotificationRetryHandler>(Assert.Single(scope.ServiceProvider.GetServices<IJobHandler>()));
+        Assert.Equal(["NotificationRetry", "ApprovalReminder", "ApprovalEscalation"],
+            scope.ServiceProvider.GetServices<IJobHandler>().Select(x => x.JobType));
         Assert.Throws<InvalidOperationException>(() => DaHub.API.WorkerHost.Build([
             "--Database:ConnectionStringFile", "", "--ConnectionStrings:DaHub", ""]));
     }
