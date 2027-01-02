@@ -93,6 +93,25 @@ describe('Organization seed upload', () => {
     http.verify();
   });
 
+  it('shows which package row failed validation', () => {
+    const { fixture, page, http } = setup();
+    page.content.set('{}');
+    page.preview();
+    http.expectOne('/api/admin/organization-seeds/preview').flush(
+      {
+        type: 'urn:dahub:seed:invalid',
+        detail: 'locations[2]: conflicts with existing data. No edits were applied.',
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role=status]')?.textContent).toBe(
+      'Package validation failed. locations[2]: conflicts with existing data. No edits were applied.',
+    );
+    expect(page.token()).toBe('');
+    http.verify();
+  });
+
   it('names the active template that a package template would duplicate', () => {
     const { page, http } = setup();
     page.content.set('{}');

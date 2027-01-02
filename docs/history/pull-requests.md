@@ -4,10 +4,20 @@ Record PR scope, revisions, local verification, hosted checks and remaining acce
 
 ## Recent verification
 
+### Organization seed import errors and samples — January 1, 2027
+
+- ORG-01 follow-up on `feature/seed-import-fixes`, branched from develop `5ab32d0`. There is no schema change or migration. Package validation errors now carry type `urn:dahub:seed:invalid`, and the upload page shows their safe indexed message. Template reference errors name the row and field without echoing the key. A timeout waiting for the shared access-template lock returns HTTP 409 instead of 500.
+- Added synthetic samples for each seed catalog and for the access-template CSV. An integration test loads them in the documented order and confirms that the combined package then adds nothing.
+- Local results, with the `verify.ps1` and `verify-security.ps1` commands run in parallel parts: 67 unit, 330 integration (including the User Secrets test run separately against the normal profile), 88 frontend and 84 Chromium, Firefox and WebKit tests. Line coverage: API 97.06%, Core 100%, Infrastructure 87.19%, frontend 97.5%. Builds, offline EF checks, lint and formatting passed. Secret scans and the NuGet audit were clean. npm reported 10 moderate findings, none high or critical.
+- The two SQL-only tests were skipped locally. The new lock-timeout assertion is in the disposable SQL suite, so hosted CI must confirm it. Nothing was deployed.
+
+- [PR #172](https://github.com/yojana-hawaii/ai-user-onboarding/pull/172) passed [both hosted checks at 484dc81](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53260051108), including the disposable SQL lock-timeout assertion. Updating to develop 6d8d3f4 required reconciling only this log.
+
 ### Approval routing, decisions and escalation — January 1, 2027
 
 - WBS 3.2 (ONB-04, ONB-05, APR-01, APR-02) branches from develop `5ab32d0`, after PR #164 merged, on `feature/3.2-approval-escalation`. There is no schema change or migration.
-- Draft [PR #171](https://github.com/yojana-hawaii/ai-user-onboarding/pull/171) targets develop from verified commit `3f64cf7`. Hosted checks, review and merge are pending.
+- [PR #171](https://github.com/yojana-hawaii/ai-user-onboarding/pull/171) opened as a draft at `3f64cf7` and squash-merged into develop as `6d8d3f4`. Its tree matched `a88e173`. Build, test and format and Security checks passed on the [final PR revision](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53258238299) and [develop](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53260709410), including disposable SQL routing, concurrent decisions and a decision racing escalation.
+- After the fixture correction, both local verification scripts passed. The isolated run passed 67 unit, 344 integration, 94 frontend and 90 browser tests. The profile-dependent test passed separately. Local SQL administration was unavailable. Notification delivery used mocks. WBS 3.1.4.2 closed with manager approval of the requested end time. WBS 3.2 remains open for live delivery.
 - [CI on 808effb](https://github.com/yojana-hawaii/ai-user-onboarding/actions/runs/53255351820) passed build, test and format. The SQL approval fixture received HTTP 503 at submission because the synthetic email domain was supplied after startup binding. The fixture now sets the domain on the host before startup, as in the onboarding SQL test. The HTTP 201 assertion and production code are unchanged.
 - User decisions on January 1:
   - A level with no eligible approver alerts HR and IT and stays pending; levels are never skipped.

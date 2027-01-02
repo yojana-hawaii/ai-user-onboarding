@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "locations": [
+    { "siteCode": "EXAMPLE", "name": "Example site" },
+    {
+      "siteCode": "EXAMPLE-2",
+      "name": "Example second site",
+      "address": "100 Example Street, Example City",
+      "phone": "555-0100"
+    }
+  ]
+}

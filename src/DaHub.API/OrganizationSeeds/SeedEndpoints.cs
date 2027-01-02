@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text;
+using DaHub.API.AccessTemplates;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -50,11 +51,11 @@ public static class SeedEndpoints
         }
         catch (SeedValidationException exception)
         {
-            return Results.Problem(statusCode: 400, title: "Invalid seed package", detail: exception.Message);
+            return Results.Problem(statusCode: 400, type: "urn:dahub:seed:invalid", title: "Invalid seed package", detail: exception.Message);
         }
         catch (DecoderFallbackException)
         {
-            return Results.Problem(statusCode: 400, title: "Invalid seed package", detail: "UTF-8 JSON is required.");
+            return Results.Problem(statusCode: 400, type: "urn:dahub:seed:invalid", title: "Invalid seed package", detail: "UTF-8 JSON is required.");
         }
         catch (SeedTemplateConflictException exception)
         {
@@ -71,7 +72,7 @@ public static class SeedEndpoints
         {
             return Results.Problem(statusCode: 409, title: "Catalog conflict", detail: "No changes were committed. Preview again or reconcile catalog keys.");
         }
-        catch (Exception exception) when (exception.GetBaseException() is SqlException { Number: 1205 })
+        catch (Exception exception) when (exception.GetBaseException() is SqlException { Number: 1205 or TemplateRules.LockBusyError })
         {
             return Results.Problem(statusCode: 409, title: "Concurrent catalog change", detail: "No changes were committed. Preview the package again.");
         }

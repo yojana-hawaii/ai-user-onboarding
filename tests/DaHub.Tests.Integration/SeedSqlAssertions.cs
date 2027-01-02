@@ -1,3 +1,4 @@
+using DaHub.API.AccessTemplates;
 using DaHub.API.OrganizationSeeds;
 using System.Net;
 using System.Net.Http.Json;
@@ -116,6 +117,15 @@ internal static class SeedSqlAssertions
         Assert.Equal(HttpStatusCode.OK, httpPreview.StatusCode);
         var httpReceipt = await httpPreview.Content.ReadFromJsonAsync<SeedPreview>();
         client.DefaultRequestHeaders.Add("X-Seed-Preview", httpReceipt!.PreviewToken);
+        // A template writer holding the shared lock past its timeout is a retryable conflict, not a server error.
+        await using (var holder = Open())
+        {
+            await using var held = await holder.Database.BeginTransactionAsync();
+            await TemplateRules.LockAsync(holder, default);
+            using var busy = await client.PostAsync("/api/admin/organization-seeds/apply", new StringContent(httpPackage, Encoding.UTF8, "application/json"));
+            Assert.Equal(HttpStatusCode.Conflict, busy.StatusCode);
+        }
+        Assert.False(await database.Locations.AnyAsync(x => x.SiteCode == "HTTP"));
         using var applied = await client.PostAsync("/api/admin/organization-seeds/apply", new StringContent(httpPackage, Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.OK, applied.StatusCode);
         Assert.Equal(new SeedSummary(1, 0), await applied.Content.ReadFromJsonAsync<SeedSummary>());

@@ -10,6 +10,21 @@ The authorized migration sanitization preserved the original eight locations in 
 
 Never include passwords, tokens, connection strings, patient information, employees, application users, external identity links, role assignments or approval/workflow records in a package. Unknown JSON fields are rejected, but a schema cannot detect a secret or personal information placed in an allowed description; review packages before upload. Credentials remain in protected secret sources described in authentication.md and api-foundation.md.
 
+## Sample import files
+
+Every sample uses synthetic values. Load the single-catalog packages in this order, because templates reference the other catalogs. The CSV sample also needs the location, department, job title and specialty samples loaded first.
+
+| Order | Sample | Upload page |
+| --- | --- | --- |
+| 1 | [Locations](../examples/organization-seeds.locations.example.json) | Organization seed data |
+| 2 | [Departments](../examples/organization-seeds.departments.example.json) | Organization seed data |
+| 3 | [Job titles](../examples/organization-seeds.job-titles.example.json) | Organization seed data |
+| 4 | [Specialties](../examples/organization-seeds.specialties.example.json) | Organization seed data |
+| 5 | [Templates in JSON](../examples/organization-seeds.templates.example.json) | Organization seed data |
+| 6 | [Templates in CSV](../examples/access-templates.example.csv) | Access templates |
+
+The [combined package](../examples/organization-seeds.example.json) holds one row of every catalog and can be loaded on its own. Use JSON or CSV for a given template, not both: names and active criteria must be unique.
+
 ## Upload and apply
 
 1. Sign in using an existing authorized local identity. Both active `templates.manage` and `users.manage` permissions are required. The default Admin role has both; neither the role name nor provider groups confer authority.
@@ -42,7 +57,7 @@ Added templates start active. A package template cannot repeat the exact departm
 
 ## API and transaction behavior
 
-`POST /api/admin/organization-seeds/preview` accepts the package as `application/json` and returns `{ summary: { added, unchanged }, previewToken }`. `POST /api/admin/organization-seeds/apply` accepts the same package and the `X-Seed-Preview` header. Both endpoints require a current server-side session, both local permissions and the standard `X-XSRF-TOKEN` antiforgery proof. Responses disable caching. Validation errors are safe indexed messages and never echo uploaded values.
+`POST /api/admin/organization-seeds/preview` accepts the package as `application/json` and returns `{ summary: { added, unchanged }, previewToken }`. `POST /api/admin/organization-seeds/apply` accepts the same package and the `X-Seed-Preview` header. Both endpoints require a current server-side session, both local permissions and the standard `X-XSRF-TOKEN` antiforgery proof. Responses disable caching. Package validation errors return HTTP 400 with type `urn:dahub:seed:invalid` and a safe message that never echoes uploaded values. Row errors name the array position, and template reference errors also name the field. The upload page shows this message. A deadlock, or a wait of more than 15 seconds for the shared access-template lock, returns HTTP 409 and commits nothing.
 
 Preview receipts are Data Protection-protected, expire after ten minutes and bind the actor ID, canonical package digest and full catalog-state digest. An API restart/key change can invalidate receipts; preview again. Apply takes the shared access-template application lock, recomputes the plan under SQL Server serializable isolation and rechecks authority before writes. Lookup/template/group writes and the append-only `OrganizationSeedsImported` event commit together. The event contains stable ActorUserId, package SHA-256 and counts, not raw package contents. Identical no-op reimports create no new mutation event. SQL failures/deadlocks roll back the entire transaction; start again with Preview rather than retrying a partial write. The API's existing one-instance session limitation still applies.
 

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "departments": [
+    { "name": "Example department", "ouPath": "OU=Example,DC=example,DC=test" },
+    { "name": "Example second department", "ouPath": "OU=Second,OU=Example,DC=example,DC=test" }
+  ]
+}
