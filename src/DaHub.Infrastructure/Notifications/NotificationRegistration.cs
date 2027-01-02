@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using DaHub.Core.Jobs;
 using DaHub.Core.Notifications;
+using DaHub.Infrastructure.Approvals;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,6 +30,8 @@ public static class NotificationRegistration
             alertDestinations.Add(destination.Key, recipient);
         }
         services.AddSingleton(new WorkerFailureAlerts(alertDestinations));
+        // Approval fallback destinations must be approved for live delivery, like worker failure alerts.
+        var fallback = ApprovalFallback.From(configuration).Destinations;
         foreach (var channel in new[] { "Teams", "Slack", "Email", "SMS" })
         {
             var section = configuration.GetSection("Notifications:" + channel);
@@ -45,6 +48,8 @@ public static class NotificationRegistration
                 if (recipients.Count == 0) throw new InvalidOperationException("Approved email recipients are required.");
                 if (alertDestinations.TryGetValue(channel, out var recipient) && !recipients.Contains(recipient))
                     throw new InvalidOperationException("Worker failure email must be an approved email recipient.");
+                if (fallback.Any(x => x.Channel == channel && !recipients.Contains(x.Recipient)))
+                    throw new InvalidOperationException("Approval fallback email must be an approved email recipient.");
                 services.AddSingleton<INotificationTransport>(new SmtpTransport(new SmtpRelayDelivery(host!, port), from, recipients));
                 continue;
             }
@@ -62,6 +67,8 @@ public static class NotificationRegistration
             if (destinations.Count == 0) throw new InvalidOperationException("Approved webhook destinations are required.");
             if (alertDestinations.TryGetValue(channel, out var alias) && !destinations.ContainsKey(alias))
                 throw new InvalidOperationException("Worker failure webhook must use an approved destination alias.");
+            if (fallback.Any(x => x.Channel == channel && !destinations.ContainsKey(x.Recipient)))
+                throw new InvalidOperationException("Approval fallback webhook must use an approved destination alias.");
             // Construct directly to exclude request/URI logging handlers from HttpClientFactory.
             services.AddSingleton<INotificationTransport>(_ => new WebhookTransport(channel,
                 new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })

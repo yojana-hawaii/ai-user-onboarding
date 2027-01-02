@@ -27,6 +27,7 @@ export const workflows = {
   'workers/verification': { label: 'Worker verification', permissions: ['workers.verify'] },
   'workers/rehire': { label: 'Rehire', permissions: ['workers.verify'] },
   'workers/rehire-accounts': { label: 'Rehire accounts', permissions: ['workers.import'] },
+  approvals: { label: 'Approvals', permissions: ['approvals.action'] },
   'approvals/delegation': { label: 'Approval delegation', permissions: ['approvals.delegate.own'] },
   'admin/delegations': { label: 'Delegation backup', permissions: ['approvals.delegate.manage'] },
 };

@@ -113,6 +113,15 @@ export const routes: Routes = [
         loadComponent: () => import('./rehire').then((module) => module.Rehire),
       },
       {
+        path: 'approvals',
+        pathMatch: 'full',
+        title: 'Approvals | DaHub',
+        canActivate: [permissionGuard],
+        runGuardsAndResolvers: 'always',
+        data: workflows.approvals,
+        loadComponent: () => import('./approvals').then((module) => module.Approvals),
+      },
+      {
         path: 'approvals/delegation',
         title: 'Approval delegation | DaHub',
         canActivate: [permissionGuard],

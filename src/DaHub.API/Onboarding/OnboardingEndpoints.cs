@@ -6,6 +6,7 @@ using DaHub.Core.AccessTemplates;
 using DaHub.Core.Employees;
 using DaHub.Core.Entities;
 using DaHub.Infrastructure.AccessTemplates;
+using DaHub.Infrastructure.Approvals;
 using DaHub.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +42,7 @@ public sealed record OnboardingSubmitted(int RequestId, int EmployeeId, int Revi
 /// <summary>
 /// ONB-01/01b/01c new-hire wizard. HR previews the TPL-05 access for a profile, then submits: one serializable
 /// transaction creates the HR-verified worker, primary assignments, employment period, the Submitted request, its
-/// immutable revision 1 snapshot and matched templates. Nothing here touches AD, Entra ID, M365 or a helpdesk.
+/// immutable revision 1 snapshot, matched templates and the first approval routing. Nothing here touches AD, Entra ID, M365 or a helpdesk.
 /// </summary>
 public static class OnboardingEndpoints
 {
@@ -88,7 +89,7 @@ public static class OnboardingEndpoints
             }));
 
         group.MapPost("/requests", (OnboardingSubmission? input, HttpContext context, DaHubDbContext database,
-            OnboardingSettings settings, TimeProvider clock) =>
+            OnboardingSettings settings, ApprovalRouter router, TimeProvider clock) =>
             HandleAsync(context, async () =>
             {
                 var cancellationToken = context.RequestAborted;
@@ -226,6 +227,9 @@ public static class OnboardingEndpoints
                     Revision = 1,
                     Templates = access.Templates.Select(x => new { x.Id, x.Version })
                 });
+                await database.SaveChangesAsync(cancellationToken);
+                // ONB-04: route revision 1 to the manager or their delegate; no manager alerts HR and IT instead.
+                await router.RouteAsync(request, input.ManagerId, null, now, new ApprovalActor(actor, upn), cancellationToken);
                 await database.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
                 return Results.Created($"/api/requests/{request.Id}", new OnboardingSubmitted(request.Id, employee.Id, 1, username,
